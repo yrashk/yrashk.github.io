@@ -509,16 +509,20 @@ input[type="range"]::-moz-range-thumb{
     gap:16px;
   }
   .stage-card,.rack{padding:14px}
+  .sec-head{flex-direction:column; align-items:flex-start; gap:4px}
+  .btn kbd{display:none}
   #stage-canvas{height:148px}
   .opt-grid.cols-3{grid-template-columns:repeat(2,minmax(0,1fr))}
   .opt-grid.cols-4,.opt-grid.cols-5{grid-template-columns:repeat(2,minmax(0,1fr))}
   .pair{grid-template-columns:1fr}
-  .transport{gap:10px}
+  .transport{gap:12px}
   .transport-l{width:100%}
   .transport-l .btn.primary{flex:1}
-  .transport-r{width:100%; justify-content:space-between}
-  .vol-wrap{flex:1; min-width:120px}
-  .vol-wrap input[type="range"]{flex:1; width:auto}
+  .transport-r{width:100%; display:grid; grid-template-columns:1fr; gap:10px}
+  .inline-ctl{width:100%; justify-content:space-between}
+  .inline-ctl select{flex:1; max-width:160px}
+  .vol-wrap{width:100%; min-width:0}
+  .vol-wrap input[type="range"]{flex:1; min-width:0; width:100%}
   .focus-card{height:100%; max-height:none; border-radius:6px}
   .focus-foot .kbd-hint{display:none}
 }
@@ -622,6 +626,7 @@ input[type="range"]::-moz-range-thumb{
                   <option value="600" selected>10 min</option>
                   <option value="900">15 min</option>
                   <option value="1200">20 min</option>
+                  <option value="1500">25 min</option>
                   <option value="1800">30 min</option>
                   <option value="2700">45 min</option>
                   <option value="3600">60 min</option>
@@ -1244,7 +1249,9 @@ input[type="range"]::-moz-range-thumb{
     }
     if (loaded && typeof loaded === 'object') {
       PERSIST_KEYS.forEach((k) => {
-        if (loaded[k] !== undefined && typeof loaded[k] === typeof DEFAULT_STATE[k]) {
+        if (loaded[k] === null && k === 'activePreset') {
+          state[k] = null;
+        } else if (loaded[k] !== undefined && typeof loaded[k] === typeof DEFAULT_STATE[k]) {
           state[k] = loaded[k];
         }
       });
