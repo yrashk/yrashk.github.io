@@ -262,7 +262,7 @@ h1{
 .status-pill.rest .sdot{background:var(--sage)}
 
 .stage-right{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
-.pip-hidden{position:fixed; left:-9999px; top:0; width:2px; height:2px; opacity:.001; pointer-events:none}
+.pip-hidden{position:fixed; right:0; bottom:0; width:16px; height:16px; opacity:.001; pointer-events:none; z-index:-1}
 .check-lbl{
   display:inline-flex; align-items:center; gap:6px; font:500 11.5px/1 var(--mono);
   color:var(--bone-2); cursor:pointer; user-select:none;
@@ -3035,32 +3035,62 @@ input[type="range"]::-moz-range-thumb{
   }
 
   function ensurePiPStream() {
-    if (!pipSupported) return Promise.resolve(false);
+    if (!pipSupported) return false;
     startPiPRenderLoop();
     if (!pipStreamReady) {
       try {
         pipVideo.srcObject = pipCanvas.captureStream(30);
         pipStreamReady = true;
-      } catch (e) { return Promise.resolve(false); }
+      } catch (e) { return false; }
     }
-    return pipVideo.play().then(() => true).catch(() => false);
+    try {
+      const p = pipVideo.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+    return true;
   }
 
-  async function enterPiP() {
+  function enterPiP() {
     if (!pipSupported) { showToast('Picture-in-Picture not supported in this browser'); return; }
-    const ok = await ensurePiPStream();
-    if (!ok) { showToast('Could not start mini lightbar'); return; }
-    try {
-      if (document.pictureInPictureEnabled && typeof pipVideo.requestPictureInPicture === 'function') {
-        if (document.pictureInPictureElement !== pipVideo) await pipVideo.requestPictureInPicture();
-      } else if (typeof pipVideo.webkitSetPresentationMode === 'function') {
-        pipVideo.webkitSetPresentationMode('picture-in-picture');
+    if (!ensurePiPStream()) { showToast('Could not start mini lightbar'); return; }
+
+    // Must invoke PiP synchronously inside the click handler so iOS Safari preserves the user gesture
+    const tryWebKit = () => {
+      if (typeof pipVideo.webkitSetPresentationMode === 'function') {
+        try {
+          pipVideo.webkitSetPresentationMode('picture-in-picture');
+          pipActive = true;
+          updatePiPButtons();
+          return true;
+        } catch (e) {}
       }
-      pipActive = true;
-      updatePiPButtons();
-    } catch (e) {
-      showToast('Tap Start first to enable mini pop-out');
+      return false;
+    };
+
+    if (document.pictureInPictureEnabled && typeof pipVideo.requestPictureInPicture === 'function') {
+      if (document.pictureInPictureElement === pipVideo) {
+        pipActive = true; updatePiPButtons(); return;
+      }
+      try {
+        const req = pipVideo.requestPictureInPicture();
+        if (req && req.then) {
+          req.then(() => {
+            pipActive = true;
+            updatePiPButtons();
+          }).catch((err) => {
+            if (!tryWebKit()) {
+              showToast(err && err.name === 'InvalidStateError' ? 'Warming up video — tap Pop-out again' : 'Mini pop-out unavailable in this browser');
+            }
+          });
+        }
+        return;
+      } catch (e) {
+        if (tryWebKit()) return;
+      }
+    } else if (tryWebKit()) {
+      return;
     }
+    showToast('Mini pop-out unavailable in this browser');
   }
 
   async function exitPiP() {
