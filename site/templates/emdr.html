@@ -3034,15 +3034,34 @@ input[type="range"]::-moz-range-thumb{
     if (pipTimer) { clearInterval(pipTimer); pipTimer = null; }
   }
 
+  function isBrowserInPiP() {
+    return (
+      document.pictureInPictureElement === pipVideo ||
+      (pipVideo && pipVideo.webkitPresentationMode === 'picture-in-picture')
+    );
+  }
+
+  function syncPiPState() {
+    pipActive = isBrowserInPiP();
+    if (pipActive) startPiPRenderLoop();
+    else if (!state.playing) { stopPiPRenderLoop(); try { if (pipVideo) pipVideo.pause(); } catch (e) {} }
+    updatePiPButtons();
+  }
+
+  function primePiPStream() {
+    if (!pipSupported || pipStreamReady) return;
+    try {
+      drawPiPFrame();
+      pipVideo.srcObject = pipCanvas.captureStream(30);
+      pipStreamReady = true;
+    } catch (e) {}
+  }
+
   function ensurePiPStream() {
     if (!pipSupported) return false;
+    primePiPStream();
+    if (!pipStreamReady) return false;
     startPiPRenderLoop();
-    if (!pipStreamReady) {
-      try {
-        pipVideo.srcObject = pipCanvas.captureStream(30);
-        pipStreamReady = true;
-      } catch (e) { return false; }
-    }
     try {
       const p = pipVideo.play();
       if (p && p.catch) p.catch(() => {});
@@ -3054,13 +3073,18 @@ input[type="range"]::-moz-range-thumb{
     if (!pipSupported) { showToast('Picture-in-Picture not supported in this browser'); return; }
     if (!ensurePiPStream()) { showToast('Could not start mini lightbar'); return; }
 
-    // Must invoke PiP synchronously inside the click handler so iOS Safari preserves the user gesture
+    // If video metadata isn't ready yet on the first tap, tell the user honestly instead of faking open state
+    if (pipVideo.readyState < 1) {
+      showToast('Mini lightbar ready — tap Pop-out again');
+      return;
+    }
+
+    // Invoke PiP synchronously inside the click handler so iOS Safari preserves the user gesture
     const tryWebKit = () => {
       if (typeof pipVideo.webkitSetPresentationMode === 'function') {
         try {
           pipVideo.webkitSetPresentationMode('picture-in-picture');
-          pipActive = true;
-          updatePiPButtons();
+          setTimeout(syncPiPState, 150);
           return true;
         } catch (e) {}
       }
@@ -3068,18 +3092,14 @@ input[type="range"]::-moz-range-thumb{
     };
 
     if (document.pictureInPictureEnabled && typeof pipVideo.requestPictureInPicture === 'function') {
-      if (document.pictureInPictureElement === pipVideo) {
-        pipActive = true; updatePiPButtons(); return;
-      }
+      if (document.pictureInPictureElement === pipVideo) { syncPiPState(); return; }
       try {
         const req = pipVideo.requestPictureInPicture();
         if (req && req.then) {
-          req.then(() => {
-            pipActive = true;
-            updatePiPButtons();
-          }).catch((err) => {
+          req.then(syncPiPState).catch(() => {
             if (!tryWebKit()) {
-              showToast(err && err.name === 'InvalidStateError' ? 'Warming up video — tap Pop-out again' : 'Mini pop-out unavailable in this browser');
+              syncPiPState();
+              showToast('Mini pop-out unavailable in this browser');
             }
           });
         }
@@ -3090,6 +3110,7 @@ input[type="range"]::-moz-range-thumb{
     } else if (tryWebKit()) {
       return;
     }
+    syncPiPState();
     showToast('Mini pop-out unavailable in this browser');
   }
 
@@ -3098,26 +3119,15 @@ input[type="range"]::-moz-range-thumb{
       if (document.pictureInPictureElement === pipVideo) await document.exitPictureInPicture();
       else if (typeof pipVideo.webkitSetPresentationMode === 'function') pipVideo.webkitSetPresentationMode('inline');
     } catch (e) {}
-    pipActive = false;
-    if (!state.playing) { stopPiPRenderLoop(); try { pipVideo.pause(); } catch (e) {} }
-    updatePiPButtons();
+    syncPiPState();
   }
 
-  function togglePiP() { pipActive ? exitPiP() : enterPiP(); }
+  function togglePiP() { isBrowserInPiP() ? exitPiP() : enterPiP(); }
 
   if (pipVideo) {
-    pipVideo.addEventListener('enterpictureinpicture', () => { pipActive = true; startPiPRenderLoop(); updatePiPButtons(); });
-    pipVideo.addEventListener('leavepictureinpicture', () => {
-      pipActive = false;
-      if (!state.playing) { stopPiPRenderLoop(); try { pipVideo.pause(); } catch (e) {} }
-      updatePiPButtons();
-    });
-    pipVideo.addEventListener('webkitpresentationmodechanged', () => {
-      pipActive = pipVideo.webkitPresentationMode === 'picture-in-picture';
-      if (pipActive) startPiPRenderLoop();
-      else if (!state.playing) { stopPiPRenderLoop(); try { pipVideo.pause(); } catch (e) {} }
-      updatePiPButtons();
-    });
+    pipVideo.addEventListener('enterpictureinpicture', syncPiPState);
+    pipVideo.addEventListener('leavepictureinpicture', syncPiPState);
+    pipVideo.addEventListener('webkitpresentationmodechanged', syncPiPState);
   }
 
   if ($('#btn-pip')) $('#btn-pip').addEventListener('click', togglePiP);
@@ -3131,9 +3141,10 @@ input[type="range"]::-moz-range-thumb{
   addEventListener('yr-theme', redrawAll);
   addEventListener('resize', redrawAll);
 
-  // Initial render
+  // Initial render (and pre-warm PiP video metadata with 1 static frame at 0% idle CPU)
   syncControlsFromState();
   updateTransportUI();
+  primePiPStream();
   updatePiPButtons();
   redrawAll();
 })();
