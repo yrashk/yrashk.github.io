@@ -14,7 +14,11 @@ const PRECACHE = [
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE)
-      .then((cache) => cache.addAll(PRECACHE))
+      .then((cache) => Promise.all(
+        PRECACHE.map((u) => fetch(new Request(u, { cache: "no-cache" })).then((res) => {
+          if (res && res.ok) return cache.put(u, res);
+        }))
+      ))
       .then(() => self.skipWaiting())
   );
 });
@@ -51,10 +55,10 @@ self.addEventListener("fetch", (event) => {
 
   if (url.origin !== self.location.origin) return;
 
-  // Navigation to /emdr, /emdr/, or /emdr/index.html: network-first, offline cache fallback
+  // Navigation to /emdr, /emdr/, or /emdr/index.html: network-first bypassing HTTP cache, offline fallback
   if (url.pathname === "/emdr" || url.pathname === "/emdr/" || url.pathname === "/emdr/index.html") {
     event.respondWith(
-      fetch(req)
+      fetch(new Request(req.url, { cache: "no-cache", redirect: "follow" }))
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
@@ -83,7 +87,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       caches.open(CACHE).then(async (cache) => {
         const cached = await cache.match(req, { ignoreSearch: true });
-        const network = fetch(req)
+        const network = fetch(new Request(req.url, { cache: "no-cache" }))
           .then((res) => {
             if (res && res.ok) cache.put(req, res.clone());
             return res;

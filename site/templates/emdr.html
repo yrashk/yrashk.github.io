@@ -1001,15 +1001,32 @@ input[type="range"]::-moz-range-thumb{
   addEventListener('online', refreshOnlineState);
   addEventListener('offline', refreshOnlineState);
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).then((reg) => {
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloadingForUpdate = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloadingForUpdate) return;
+      if (state.playing) {
+        showToast('New version ready — reload when done');
+      } else {
+        reloadingForUpdate = true;
+        location.reload();
+      }
+    });
+    navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then((reg) => {
+      reg.update().catch(() => {});
       if (reg.active) setOfflineBadge(navigator.onLine ? 'ready' : 'offline', navigator.onLine ? 'offline ready' : 'offline');
       else setOfflineBadge('', 'caching…');
-      const sw = reg.installing || reg.waiting;
-      if (sw) {
+      const track = (sw) => {
+        if (!sw) return;
         sw.addEventListener('statechange', () => {
           if (sw.state === 'activated') setOfflineBadge(navigator.onLine ? 'ready' : 'offline', navigator.onLine ? 'offline ready' : 'offline');
         });
-      }
+      };
+      track(reg.installing || reg.waiting);
+      reg.addEventListener('updatefound', () => track(reg.installing));
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && navigator.onLine) reg.update().catch(() => {});
+      });
     }).catch(() => setOfflineBadge('', 'local'));
   }
 
