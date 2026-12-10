@@ -521,6 +521,30 @@
         "shutte.rs — the name is the domain."
     ) .
 
+:yrashk yr:built :emdr .
+:emdr
+    a                  yr:Project, schema:CreativeWork ;
+    schema:name        "EMDR Studio" ;
+    schema:url         <https://yrashk.com/emdr/> ;
+    schema:description "Bilateral audio, binaural beats, and a visual lightbar in the browser." ;
+    schema:abstract    "Real-time Web Audio bilateral panning phase-locked to a horizontal visual guide, with isolated binaural carriers, ambient soundscapes, and clinical-style set pacing. Runs locally and caches itself for offline use." ;
+    yr:voice           "Zero subscriptions, zero tracking, works without internet." ;
+    yr:role            "author" ;
+    yr:status          "active · offline-ready" ;
+    yr:group           "life" ;
+    yr:sector          <sector/life> ;
+    ord:inOrdering     <ordering/chart> ;
+    ord:rank           225 ;
+    yr:start           "2026"^^xsd:gYear ;
+    yr:weight          3 ;
+    yr:position        0.68 ;
+    yr:color           "#8fb996" ;
+    yr:notes           (
+        "True stereo bilateral panning (StereoPannerNode) synchronized with an HTML5 Canvas lightbar across four motion paths."
+        "Isolated left/right binaural carriers via ChannelMergerNode with zero channel bleed, plus procedural ambient noise beds."
+        "Installs a scoped Service Worker on first visit so yrashk.com/emdr loads offline."
+    ) .
+
 :yrashk yr:built :uplpgsql .
 :uplpgsql
     a                  yr:Project, schema:CreativeWork ;

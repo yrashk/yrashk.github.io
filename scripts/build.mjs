@@ -443,8 +443,23 @@ const feedLinks = `<link rel="alternate" type="application/rss+xml" title="${esc
 shell = shell.includes("</head>") ? shell.replace("</head>", feedLinks + "</head>") : feedLinks + shell;
 write("index.html", shell);
 
-// 5. static files, 404, robots, CNAME
+// 5. static files, standalone apps (/emdr/), 404, robots, CNAME
 if (existsSync(STATIC)) cpSync(STATIC, DIST, { recursive: true });
+if (existsSync(join(TEMPLATES, "emdr.html"))) {
+  const emdrHtml = render(tpl("emdr.html"), {
+    siteTitle: SITE_TITLE, author: AUTHOR, canonical: `${ORIGIN}/emdr/`,
+    homesJson: JSON.stringify(HOMES).replace(/</g, "\\u003c"),
+    homesNames: HOMES.map((h) => h.n).join(" · "),
+    here: atlas.person?.here ?? "",
+    staysJson: JSON.stringify(STAYS).replace(/</g, "\\u003c"),
+  });
+  write("emdr/index.html", emdrHtml);
+  if (existsSync(join(TEMPLATES, "emdr.webmanifest"))) write("emdr/manifest.webmanifest", tpl("emdr.webmanifest"));
+  if (existsSync(join(TEMPLATES, "emdr-sw.js"))) {
+    const cacheVersion = createHash("sha256").update(emdrHtml).digest("hex").slice(0, 10);
+    write("sw.js", render(tpl("emdr-sw.js"), { cacheVersion }));
+  }
+}
 write("404.html", render(tpl("404.html"), { siteTitle: SITE_TITLE }));
 if (!existsSync(join(DIST, "robots.txt"))) write("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}/sitemap.xml\n`);
 if (!existsSync(join(DIST, "CNAME"))) write("CNAME", "yrashk.com\n");
@@ -460,7 +475,7 @@ write("feed_rss_updated.xml", rss(byUpdated, "/feed_rss_updated.xml", `${SITE_TI
 const byTag = new Map();
 for (const p of byCreated) for (const t of p.tags) (byTag.get(t) ?? byTag.set(t, []).get(t)).push(p);
 for (const [tag, ps] of byTag) write(`rss/${tag}.xml`, rss(ps, `/rss/${encodeURI(tag)}.xml`, `${SITE_TITLE} — ${tag}`, (p) => p.date));
-write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.w3.org/1999/sitemaps/0.9">\n  <url><loc>${ORIGIN}/</loc></url>\n${listed.map((p) => `  <url><loc>${ORIGIN}${p.permalink}</loc><lastmod>${p.updated ?? p.date}</lastmod></url>`).join("\n")}\n</urlset>\n`);
+write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.w3.org/1999/sitemaps/0.9">\n  <url><loc>${ORIGIN}/</loc></url>\n  <url><loc>${ORIGIN}/emdr/</loc></url>\n${listed.map((p) => `  <url><loc>${ORIGIN}${p.permalink}</loc><lastmod>${p.updated ?? p.date}</lastmod></url>`).join("\n")}\n</urlset>\n`);
 
 // 7. redirect stubs for retired pages (they honour the site theme too: site/DATA.md "Theme contract")
 const PREPAINT = `<script>(function(){var t='dark';try{var q=new URLSearchParams(location.search).get('theme');if(q==='paper'||q==='dark'){localStorage.setItem('yr-theme',q);t=q;}else{t=localStorage.getItem('yr-theme')==='paper'?'paper':'dark';}}catch(e){}document.documentElement.setAttribute('data-theme',t);})()</script>`;

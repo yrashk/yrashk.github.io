@@ -16,6 +16,7 @@ const TYPES = {
   ".txt": "text/plain; charset=utf-8", ".ttl": "text/turtle; charset=utf-8", ".wasm": "application/wasm",
   ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml", ".gif": "image/gif",
   ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".map": "application/json",
+  ".webmanifest": "application/manifest+json",
 };
 
 // `html`, when given, rewrites every HTML response body (a string) before it is sent.
