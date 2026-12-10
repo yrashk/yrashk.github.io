@@ -1117,7 +1117,7 @@ input[type="range"]::-moz-range-thumb{
       config: {
         voice: 'sine', pattern: 'pulse', speedHz: 0.24, depth: 0.78, bilateralVol: 0.75, pitch: 136, lrSplit: 0.0,
         binauralEnabled: true, binauralHz: 2.0, binauralVol: 0.34, carrierHz: 136, carrierLink: true,
-        ambient: 'brown', ambientVol: 0.34, visual: false, motionPath: 'horizontal', orbColor: 'amber',
+        ambient: 'brown', ambientVol: 0.34, visual: true, motionPath: 'horizontal', orbColor: 'amber',
         sessionMode: 'timer', timerSeconds: 1200
       }
     },
@@ -1261,6 +1261,75 @@ input[type="range"]::-moz-range-thumb{
     try { if (wakeLock) { wakeLock.release(); wakeLock = null; } } catch (e) {}
   }
 
+  /* ── Background playback keep-alive (iOS Safari / Android Chrome lock-screen & tab-switch) ── */
+  let bgAudio = null;
+  function createSilentWavUrl() {
+    // 1-second 8kHz mono 16-bit PCM WAV of silence; keeps OS media session active without altering Web Audio stereo output
+    const sampleRate = 8000, numSamples = sampleRate, dataBytes = numSamples * 2;
+    const buf = new ArrayBuffer(44 + dataBytes);
+    const v = new DataView(buf);
+    const str = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+    str(0, 'RIFF'); v.setUint32(4, 36 + dataBytes, true); str(8, 'WAVE');
+    str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * 2, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    str(36, 'data'); v.setUint32(40, dataBytes, true);
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+
+  function ensureBackgroundAudio() {
+    if (!bgAudio) {
+      bgAudio = new Audio(createSilentWavUrl());
+      bgAudio.loop = true;
+      bgAudio.playsInline = true;
+      bgAudio.setAttribute('playsinline', '');
+      bgAudio.setAttribute('webkit-playsinline', '');
+      bgAudio.preload = 'auto';
+      bgAudio.volume = 0.01;
+    }
+    try {
+      if (navigator.audioSession && 'type' in navigator.audioSession) {
+        navigator.audioSession.type = 'playback';
+      }
+    } catch (e) {}
+  }
+
+  function startBackgroundAudio() {
+    ensureBackgroundAudio();
+    try {
+      const p = bgAudio.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+    updateMediaSession('playing');
+  }
+
+  function stopBackgroundAudio() {
+    try { if (bgAudio) bgAudio.pause(); } catch (e) {}
+    updateMediaSession('paused');
+  }
+
+  function updateMediaSession(playbackState) {
+    if (!('mediaSession' in navigator)) return;
+    try {
+      const presetObj = [...BUILTIN_PRESETS, ...customPresets].find((p) => p.id === state.activePreset);
+      const voiceObj = VOICES.find((v) => v.id === state.voice);
+      const subtitle = presetObj ? presetObj.label : `${voiceObj ? voiceObj.label : state.voice} · ${state.speedHz.toFixed(2)} Hz`;
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: 'EMDR Bilateral Studio',
+        artist: subtitle,
+        album: 'yrashk.com/emdr',
+        artwork: [
+          { src: '/favicon.png', sizes: '180x180', type: 'image/png' },
+          { src: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' }
+        ]
+      });
+      navigator.mediaSession.playbackState = playbackState;
+      navigator.mediaSession.setActionHandler('play', () => { if (!state.playing) startSession(); });
+      navigator.mediaSession.setActionHandler('pause', () => { if (state.playing) stopSession(); });
+      navigator.mediaSession.setActionHandler('stop', () => { if (state.playing) stopSession(); });
+    } catch (e) {}
+  }
+
   /* ── Web Audio Engine ── */
   let ctx = null;
   let masterGain = null;
@@ -1286,7 +1355,18 @@ input[type="range"]::-moz-range-thumb{
 
   let rafId = null;
   let timerInterval = null;
+  let schedulerInterval = null;
   let fadeOutStarted = false;
+
+  // Audio-clock phase anchor & lookahead scheduler state (immune to background rAF throttling)
+  let phaseAnchorTime = 0;
+  let phaseAnchorValue = 0;
+  let scheduledUntil = 0;
+  let nextHalfCycle = 0;
+  let scheduledPassesInSet = 0;
+  let pendingRestTimeout = null;
+  let timerEndEpoch = 0;
+  let restEndEpoch = 0;
 
   const isDiscreteVoice = () => state.voice === 'tap' || state.voice === 'bowl' || state.voice === 'thump';
 
@@ -1328,9 +1408,15 @@ input[type="range"]::-moz-range-thumb{
   }
 
   function ensureAudioContext() {
+    ensureBackgroundAudio();
     if (!ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       ctx = new AudioCtx();
+      ctx.onstatechange = () => {
+        if (state.playing && ctx && (ctx.state === 'suspended' || ctx.state === 'interrupted')) {
+          ctx.resume().catch(() => {});
+        }
+      };
       compressor = ctx.createDynamicsCompressor();
       compressor.threshold.value = -14;
       compressor.knee.value = 18;
@@ -1491,9 +1577,9 @@ input[type="range"]::-moz-range-thumb{
     }
   }
 
-  function triggerDiscreteCue(side) {
+  function triggerDiscreteCue(side, when) {
     if (!ctx || !state.playing || state.inRest || state.bilateralVol <= 0.005) return;
-    const now = ctx.currentTime;
+    const now = Math.max(ctx.currentTime, when != null ? when : ctx.currentTime);
     const pan = side * state.depth;
     const vol = state.bilateralVol;
 
@@ -1528,9 +1614,9 @@ input[type="range"]::-moz-range-thumb{
 
       osc.connect(filter); body.connect(bodyGain); bodyGain.connect(filter);
       filter.connect(env); env.connect(panner);
+      osc.onended = () => { try { panner.disconnect(); } catch (e) {} };
       osc.start(now); body.start(now);
       osc.stop(now + 0.30); body.stop(now + 0.30);
-      setTimeout(() => { try { panner.disconnect(); } catch (e) {} }, 380);
     } else if (state.voice === 'bowl') {
       const fund = state.pitch * sideMult;
       const partials = [
@@ -1539,19 +1625,22 @@ input[type="range"]::-moz-range-thumb{
         { r: 5.404, a: 0.02, d: 0.5 }
       ];
       const maxDur = Math.min(2.2, Math.max(0.6, 0.9 / state.speedHz));
+      let longestOsc = null, longestDur = 0;
       partials.forEach((p) => {
+        const dur = Math.min(p.d, maxDur);
         const osc = ctx.createOscillator();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(fund * p.r, now);
         const env = ctx.createGain();
         env.gain.setValueAtTime(0.0001, now);
         env.gain.linearRampToValueAtTime(p.a * vol, now + 0.035);
-        env.gain.exponentialRampToValueAtTime(0.0001, now + Math.min(p.d, maxDur));
+        env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
         osc.connect(env); env.connect(panner);
         osc.start(now);
-        osc.stop(now + Math.min(p.d, maxDur) + 0.06);
+        osc.stop(now + dur + 0.06);
+        if (dur >= longestDur) { longestDur = dur; longestOsc = osc; }
       });
-      setTimeout(() => { try { panner.disconnect(); } catch (e) {} }, (maxDur + 0.2) * 1000);
+      if (longestOsc) longestOsc.onended = () => { try { panner.disconnect(); } catch (e) {} };
     } else if (state.voice === 'thump') {
       const fund = Math.max(58, Math.min(180, state.pitch * 0.55)) * sideMult;
       const osc = ctx.createOscillator();
@@ -1569,8 +1658,8 @@ input[type="range"]::-moz-range-thumb{
       env.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
 
       osc.connect(lp); lp.connect(env); env.connect(panner);
+      osc.onended = () => { try { panner.disconnect(); } catch (e) {} };
       osc.start(now); osc.stop(now + 0.28);
-      setTimeout(() => { try { panner.disconnect(); } catch (e) {} }, 360);
     }
   }
 
@@ -1772,9 +1861,143 @@ input[type="range"]::-moz-range-thumb{
     setTimeout(updateTransportUI, 1150);
   }
 
+  /* ── Audio-Clock Phase & 1.5s Lookahead Scheduler (runs seamlessly when screen is locked) ── */
+  function triangleWave(phase) {
+    return (2 / Math.PI) * Math.asin(Math.sin(phase));
+  }
+
+  function phaseAt(audioTime) {
+    return phaseAnchorValue + (audioTime - phaseAnchorTime) * state.speedHz * Math.PI * 2;
+  }
+
+  function waveAt(phase) {
+    return state.pattern === 'linear' ? triangleWave(phase) : Math.sin(phase);
+  }
+
+  function anchorPhase(resetPhaseTo) {
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    if (resetPhaseTo != null) {
+      phaseAnchorValue = resetPhaseTo;
+    } else {
+      phaseAnchorValue = phaseAt(now);
+    }
+    phaseAnchorTime = now;
+    state.phase = phaseAnchorValue;
+  }
+
+  function resetAudioSchedule(keepPhase = true) {
+    if (!ctx || !state.playing) return;
+    const now = ctx.currentTime;
+    anchorPhase(keepPhase ? null : 0);
+    scheduledUntil = now;
+    nextHalfCycle = Math.floor(phaseAnchorValue / Math.PI) + 1;
+    if (pendingRestTimeout) { clearTimeout(pendingRestTimeout); pendingRestTimeout = null; }
+    if (bilateralPanner && bilateralEnvGain) {
+      bilateralPanner.pan.cancelScheduledValues(now);
+      bilateralPanner.pan.setValueAtTime(bilateralPanner.pan.value, now);
+      bilateralEnvGain.gain.cancelScheduledValues(now);
+      bilateralEnvGain.gain.setValueAtTime(Math.max(0.0001, bilateralEnvGain.gain.value), now);
+    }
+    scheduleAudioAhead();
+  }
+
+  function scheduleAudioAhead() {
+    if (!ctx || !state.playing || state.inRest) return;
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+      ctx.resume().catch(() => {});
+    }
+    const now = ctx.currentTime;
+    const horizon = now + 1.5; // 1.5s lookahead survives 1 Hz background timer throttling
+
+    // 1. Schedule exact half-cycle crossings for discrete voices & EMDR Sets pass counting
+    const rate = state.speedHz * Math.PI * 2;
+    let stopSchedulingAt = horizon;
+    while (rate > 0) {
+      const crossingPhase = nextHalfCycle * Math.PI;
+      const crossingTime = phaseAnchorTime + (crossingPhase - phaseAnchorValue) / rate;
+      if (crossingTime > horizon) break;
+      const side = (nextHalfCycle % 2 === 0) ? 1 : -1;
+      nextHalfCycle += 1;
+
+      if (crossingTime >= now - 0.02) {
+        if (state.sessionMode === 'sets') {
+          scheduledPassesInSet += 1;
+          const passNum = scheduledPassesInSet;
+          const delayMs = Math.max(0, (crossingTime - now) * 1000);
+          if (passNum >= state.passesPerSet) {
+            stopSchedulingAt = Math.min(stopSchedulingAt, crossingTime);
+            if (!pendingRestTimeout) {
+              pendingRestTimeout = setTimeout(() => {
+                pendingRestTimeout = null;
+                if (state.playing && !state.inRest) {
+                  state.passesInSet = state.passesPerSet;
+                  enterRestPhase();
+                }
+              }, delayMs);
+            }
+            break;
+          } else {
+            setTimeout(() => {
+              if (state.playing && !state.inRest && state.sessionMode === 'sets') {
+                state.passesInSet = Math.min(state.passesPerSet, Math.max(state.passesInSet, passNum));
+                updateTimerDisplay();
+              }
+            }, delayMs);
+          }
+        }
+        if (isDiscreteVoice()) {
+          triggerDiscreteCue(side, crossingTime);
+        }
+      }
+    }
+
+    // 2. Schedule continuous voice pan & envelope automation in 40ms steps
+    if (!isDiscreteVoice() && bilateralPanner && bilateralEnvGain) {
+      const step = 0.04;
+      let t = Math.max(scheduledUntil, now);
+      if (t === now) {
+        const w0 = waveAt(phaseAt(now));
+        const p0 = (state.pattern === 'alternate' ? (w0 >= 0 ? 1 : -1) : w0) * state.depth;
+        bilateralPanner.pan.setValueAtTime(p0, now);
+      }
+      while (t < stopSchedulingAt) {
+        t = Math.min(t + step, stopSchedulingAt);
+        const rawWave = waveAt(phaseAt(t));
+        if (state.pattern === 'glide' || state.pattern === 'linear') {
+          bilateralPanner.pan.linearRampToValueAtTime(rawWave * state.depth, t);
+          bilateralEnvGain.gain.linearRampToValueAtTime(0.95, t);
+        } else if (state.pattern === 'pulse') {
+          bilateralPanner.pan.linearRampToValueAtTime(rawWave * state.depth, t);
+          const swell = 0.25 + 0.75 * Math.pow(Math.abs(rawWave), 1.4);
+          bilateralEnvGain.gain.linearRampToValueAtTime(swell, t);
+        } else {
+          const steppedPan = (rawWave >= 0 ? 1 : -1) * state.depth;
+          const env = 0.12 + 0.88 * Math.pow(Math.abs(rawWave), 0.75);
+          bilateralPanner.pan.linearRampToValueAtTime(steppedPan, t);
+          bilateralEnvGain.gain.linearRampToValueAtTime(env, t);
+        }
+      }
+      scheduledUntil = stopSchedulingAt;
+    } else {
+      scheduledUntil = stopSchedulingAt;
+    }
+  }
+
+  function startScheduler() {
+    stopScheduler();
+    schedulerInterval = setInterval(scheduleAudioAhead, 150);
+  }
+
+  function stopScheduler() {
+    if (schedulerInterval) { clearInterval(schedulerInterval); schedulerInterval = null; }
+    if (pendingRestTimeout) { clearTimeout(pendingRestTimeout); pendingRestTimeout = null; }
+  }
+
   /* ── Session Start / Stop & Pacing ── */
   function startSession() {
     ensureAudioContext();
+    startBackgroundAudio();
     if (state.sessionMode === 'timer' && state.timerSeconds > 0 && state.remainingSeconds <= 0) {
       state.remainingSeconds = state.timerSeconds;
     }
@@ -1782,6 +2005,7 @@ input[type="range"]::-moz-range-thumb{
     state.playing = true;
     state.inRest = false;
     state.passesInSet = 0;
+    scheduledPassesInSet = 0;
     state.lastFrameTime = performance.now();
     state.lastSide = 0;
 
@@ -1795,6 +2019,8 @@ input[type="range"]::-moz-range-thumb{
     const targetVol = state.muted ? 0.0001 : Math.max(0.0001, state.masterVol);
     masterGain.gain.linearRampToValueAtTime(targetVol, now + state.fadeSeconds);
 
+    resetAudioSchedule(false);
+    startScheduler();
     requestWakeLock();
     startTimer();
     updateTransportUI();
@@ -1805,12 +2031,21 @@ input[type="range"]::-moz-range-thumb{
     if (!state.playing) return;
     state.playing = false;
     state.inRest = false;
+    stopScheduler();
     stopTimer();
     releaseWakeLock();
     updateTransportUI();
 
     if (ctx && masterGain) {
       const now = ctx.currentTime;
+      if (bilateralPanner) {
+        bilateralPanner.pan.cancelScheduledValues(now);
+        bilateralPanner.pan.setValueAtTime(bilateralPanner.pan.value, now);
+      }
+      if (bilateralEnvGain) {
+        bilateralEnvGain.gain.cancelScheduledValues(now);
+        bilateralEnvGain.gain.setValueAtTime(Math.max(0.0001, bilateralEnvGain.gain.value), now);
+      }
       masterGain.gain.cancelScheduledValues(now);
       masterGain.gain.setValueAtTime(Math.max(0.0001, masterGain.gain.value), now);
       masterGain.gain.linearRampToValueAtTime(0.0001, now + smoothSeconds);
@@ -1819,17 +2054,24 @@ input[type="range"]::-moz-range-thumb{
           stopContinuousVoice();
           stopBinauralLayer();
           stopAmbientLayer();
+          stopBackgroundAudio();
         }
       }, (smoothSeconds + 0.15) * 1000);
+    } else {
+      stopBackgroundAudio();
     }
   }
 
   function enterRestPhase() {
     state.inRest = true;
     state.restRemaining = state.restSeconds;
+    restEndEpoch = Date.now() + state.restSeconds * 1000;
     playSetChime();
     if (ctx && bilateralEnvGain) {
-      bilateralEnvGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.2);
+      const now = ctx.currentTime;
+      bilateralEnvGain.gain.cancelScheduledValues(now);
+      bilateralEnvGain.gain.setValueAtTime(Math.max(0.0001, bilateralEnvGain.gain.value), now);
+      bilateralEnvGain.gain.linearRampToValueAtTime(0.0001, now + 0.35);
     }
     updateTransportUI();
     updateTimerDisplay();
@@ -1839,22 +2081,29 @@ input[type="range"]::-moz-range-thumb{
     state.inRest = false;
     state.setNumber += 1;
     state.passesInSet = 0;
+    scheduledPassesInSet = 0;
     state.lastSide = 0;
-    state.phase = 0;
     if (ctx && bilateralEnvGain) {
-      bilateralEnvGain.gain.setTargetAtTime(1.0, ctx.currentTime, 0.2);
+      const now = ctx.currentTime;
+      bilateralEnvGain.gain.cancelScheduledValues(now);
+      bilateralEnvGain.gain.setValueAtTime(Math.max(0.0001, bilateralEnvGain.gain.value), now);
+      bilateralEnvGain.gain.linearRampToValueAtTime(1.0, now + 0.35);
     }
+    resetAudioSchedule(false);
     updateTransportUI();
     updateTimerDisplay();
   }
 
   function startTimer() {
     stopTimer();
+    if (state.sessionMode === 'timer' && state.timerSeconds > 0) {
+      timerEndEpoch = Date.now() + state.remainingSeconds * 1000;
+    }
     timerInterval = setInterval(() => {
       if (!state.playing) return;
       if (state.sessionMode === 'sets') {
         if (state.inRest) {
-          state.restRemaining = Math.max(0, state.restRemaining - 1);
+          state.restRemaining = Math.max(0, Math.ceil((restEndEpoch - Date.now()) / 1000));
           updateTimerDisplay();
           updateTransportUI();
           if (state.restRemaining === 0) exitRestPhase();
@@ -1862,7 +2111,7 @@ input[type="range"]::-moz-range-thumb{
         return;
       }
       if (state.timerSeconds <= 0) return;
-      state.remainingSeconds = Math.max(0, state.remainingSeconds - 1);
+      state.remainingSeconds = Math.max(0, Math.ceil((timerEndEpoch - Date.now()) / 1000));
       updateTimerDisplay();
 
       const fadeWin = Math.min(6, Math.max(2, Math.round(state.fadeSeconds * 2)));
@@ -1880,7 +2129,7 @@ input[type="range"]::-moz-range-thumb{
         stopSession(0.2);
         $('#status-text').textContent = 'Session complete';
       }
-    }, 1000);
+    }, 500);
   }
 
   function stopTimer() {
@@ -1904,66 +2153,21 @@ input[type="range"]::-moz-range-thumb{
     $('#focus-timer').textContent = text;
   }
 
-  /* ── Animation & Audio Panning Loop ── */
+  /* ── Visual Animation Loop (phase-locked directly to Web Audio clock) ── */
   const trailPoints = [];
   const barCells = $$('#bar-meter i');
   const barPan = $('#bar-pan');
 
-  function triangleWave(phase) {
-    // -1 to +1 linear triangle wave in phase with sin(phase)
-    return (2 / Math.PI) * Math.asin(Math.sin(phase));
-  }
-
-  function tick(nowMs) {
-    const dt = Math.min(0.1, (nowMs - (state.lastFrameTime || nowMs)) / 1000);
-    state.lastFrameTime = nowMs;
-
-    if (state.playing && !state.inRest) {
-      state.phase += dt * state.speedHz * Math.PI * 2;
-      const rawWave = state.pattern === 'linear' ? triangleWave(state.phase) : Math.sin(state.phase);
-      const pan = rawWave * state.depth;
-      state.currentPan = pan;
-
-      // Normalized stage coordinates (-1..+1)
+  function tick() {
+    if (state.playing && !state.inRest && ctx) {
+      state.phase = phaseAt(ctx.currentTime);
+      const rawWave = waveAt(state.phase);
+      state.currentPan = rawWave * state.depth;
       state.currentX = rawWave * state.depth;
       if (state.motionPath === 'diag-up') state.currentY = -rawWave * 0.62;
       else if (state.motionPath === 'diag-down') state.currentY = rawWave * 0.62;
       else if (state.motionPath === 'figure8') state.currentY = Math.sin(state.phase * 2) * 0.56;
       else state.currentY = 0;
-
-      // Side crossing detection for discrete cues & EMDR pass counting
-      const side = rawWave >= 0 ? 1 : -1;
-      if (side !== state.lastSide) {
-        if (state.lastSide !== 0 && state.sessionMode === 'sets') {
-          state.passesInSet += 1;
-          updateTimerDisplay();
-          if (state.passesInSet >= state.passesPerSet) {
-            enterRestPhase();
-          }
-        }
-        state.lastSide = side;
-        if (!state.inRest && isDiscreteVoice()) {
-          triggerDiscreteCue(side);
-        }
-      }
-
-      // Continuous audio panner & envelope
-      if (!state.inRest && ctx && bilateralPanner && bilateralEnvGain && !isDiscreteVoice()) {
-        const t = ctx.currentTime;
-        if (state.pattern === 'glide' || state.pattern === 'linear') {
-          bilateralPanner.pan.setTargetAtTime(pan, t, 0.02);
-          bilateralEnvGain.gain.setTargetAtTime(0.95, t, 0.04);
-        } else if (state.pattern === 'pulse') {
-          bilateralPanner.pan.setTargetAtTime(pan, t, 0.02);
-          const swell = 0.25 + 0.75 * Math.pow(Math.abs(rawWave), 1.4);
-          bilateralEnvGain.gain.setTargetAtTime(swell, t, 0.03);
-        } else {
-          const steppedPan = (rawWave >= 0 ? 1 : -1) * state.depth;
-          const env = Math.pow(Math.abs(rawWave), 0.75);
-          bilateralPanner.pan.setTargetAtTime(steppedPan, t, 0.03);
-          bilateralEnvGain.gain.setTargetAtTime(0.12 + 0.88 * env, t, 0.03);
-        }
-      }
     } else {
       state.currentPan *= 0.88;
       state.currentX *= 0.88;
@@ -2212,7 +2416,7 @@ input[type="range"]::-moz-range-thumb{
       btn.addEventListener('click', () => {
         state.voice = v.id; state.activePreset = null;
         renderOptionButtons(); saveState();
-        if (state.playing) buildBilateralVoice();
+        if (state.playing) { buildBilateralVoice(); resetAudioSchedule(true); updateMediaSession('playing'); }
       });
       vGrid.appendChild(btn);
     });
@@ -2231,6 +2435,7 @@ input[type="range"]::-moz-range-thumb{
       btn.addEventListener('click', () => {
         state.pattern = pat.id; state.activePreset = null;
         renderOptionButtons(); saveState();
+        if (state.playing) resetAudioSchedule(true);
       });
       pGrid.appendChild(btn);
     });
@@ -2429,14 +2634,16 @@ input[type="range"]::-moz-range-thumb{
     Object.assign(state, preset.config);
     state.activePreset = preset.id;
     state.remainingSeconds = state.timerSeconds;
-    state.inRest = false; state.setNumber = 1; state.passesInSet = 0;
+    state.inRest = false; state.setNumber = 1; state.passesInSet = 0; scheduledPassesInSet = 0;
     syncControlsFromState();
     saveState();
     if (state.playing) {
       buildBilateralVoice();
       updateBinauralParams();
       buildAmbientLayer();
+      resetAudioSchedule(true);
       startTimer();
+      updateMediaSession('playing');
     }
     updateTransportUI();
     redrawAll();
@@ -2461,9 +2668,11 @@ input[type="range"]::-moz-range-thumb{
   }
 
   function stepSpeed(delta) {
+    if (state.playing) anchorPhase();
     state.speedHz = Math.max(0.15, Math.min(2.0, +(state.speedHz + delta).toFixed(2)));
     state.activePreset = null;
     syncControlsFromState();
+    if (state.playing) { resetAudioSchedule(true); updateMediaSession('playing'); }
     saveState();
   }
 
@@ -2500,11 +2709,12 @@ input[type="range"]::-moz-range-thumb{
   $('#btn-reset').addEventListener('click', () => {
     Object.assign(state, DEFAULT_STATE);
     state.remainingSeconds = state.timerSeconds;
-    state.inRest = false; state.setNumber = 1; state.passesInSet = 0;
+    state.inRest = false; state.setNumber = 1; state.passesInSet = 0; scheduledPassesInSet = 0;
     syncControlsFromState();
     saveState();
     if (state.playing) {
-      buildBilateralVoice(); updateBinauralParams(); buildAmbientLayer();
+      buildBilateralVoice(); updateBinauralParams(); buildAmbientLayer(); resetAudioSchedule(true);
+      updateMediaSession('playing');
     }
     redrawAll();
     showToast('Defaults restored');
@@ -2533,14 +2743,18 @@ input[type="range"]::-moz-range-thumb{
     updateMasterVolume(0.04); saveState();
   });
   $('#speed-slider').addEventListener('input', (e) => {
+    if (state.playing) anchorPhase();
     state.speedHz = Number(e.target.value) / 100;
     state.activePreset = null;
-    syncControlsFromState(); saveState();
+    syncControlsFromState();
+    if (state.playing) resetAudioSchedule(true);
+    saveState();
   });
   $('#depth-slider').addEventListener('input', (e) => {
     state.depth = Number(e.target.value) / 100;
     state.activePreset = null;
     $('#depth-val').textContent = `${e.target.value}%`;
+    if (state.playing) resetAudioSchedule(true);
     saveState();
   });
   $('#bilateral-vol').addEventListener('input', (e) => {
@@ -2650,9 +2864,12 @@ input[type="range"]::-moz-range-thumb{
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && state.playing) {
-      if (ctx && (ctx.state === 'suspended' || ctx.state === 'interrupted')) ctx.resume().catch(() => {});
+    if (!state.playing) return;
+    if (ctx && (ctx.state === 'suspended' || ctx.state === 'interrupted')) ctx.resume().catch(() => {});
+    scheduleAudioAhead();
+    if (!document.hidden) {
       requestWakeLock();
+      if (!rafId) rafId = requestAnimationFrame(tick);
     }
   });
 
