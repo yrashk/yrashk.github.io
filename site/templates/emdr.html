@@ -261,7 +261,8 @@ h1{
 .status-pill.rest{color:var(--sage); border-color:color-mix(in oklab,var(--sage) 45%,var(--line))}
 .status-pill.rest .sdot{background:var(--sage)}
 
-.stage-right{display:flex; align-items:center; gap:10px}
+.stage-right{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.pip-hidden{position:fixed; left:-9999px; top:0; width:2px; height:2px; opacity:.001; pointer-events:none}
 .check-lbl{
   display:inline-flex; align-items:center; gap:6px; font:500 11.5px/1 var(--mono);
   color:var(--bone-2); cursor:pointer; user-select:none;
@@ -593,6 +594,7 @@ input[type="range"]::-moz-range-thumb{
                 <input id="toggle-visual" type="checkbox" checked>
                 Visual guide
               </label>
+              <button id="btn-pip" type="button" class="btn sm" title="Floating mini lightbar (Picture-in-Picture)">Pop-out</button>
               <button id="btn-focus" type="button" class="btn sm" title="Full-screen lightbar (F)">Focus View <kbd>f</kbd></button>
             </div>
           </div>
@@ -926,6 +928,7 @@ input[type="range"]::-moz-range-thumb{
           <span id="focus-speed-readout">0.42 Hz</span>
           <button id="focus-faster-btn" type="button" aria-label="Faster speed" title="Faster (↑)">+</button>
         </div>
+        <button id="focus-pip-btn" type="button" class="btn sm" title="Floating mini lightbar (Picture-in-Picture)">Pop-out</button>
         <button id="focus-hud-btn" type="button" class="btn sm" title="Dim / show overlay controls (H)">Dim HUD</button>
         <button id="focus-play-btn" type="button" class="btn sm primary" style="height:28px;padding:0 12px;font-size:11px">Start</button>
         <button id="focus-close-btn" type="button" class="btn sm">Exit</button>
@@ -940,6 +943,9 @@ input[type="range"]::-moz-range-thumb{
     </div>
   </div>
 </div>
+
+<canvas id="pip-canvas" class="pip-hidden" width="640" height="240" aria-hidden="true"></canvas>
+<video id="pip-video" class="pip-hidden" playsinline webkit-playsinline muted autoplay aria-hidden="true"></video>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -1327,6 +1333,7 @@ input[type="range"]::-moz-range-thumb{
       navigator.mediaSession.setActionHandler('play', () => { if (!state.playing) startSession(); });
       navigator.mediaSession.setActionHandler('pause', () => { if (state.playing) stopSession(); });
       navigator.mediaSession.setActionHandler('stop', () => { if (state.playing) stopSession(); });
+      try { navigator.mediaSession.setActionHandler('enterpictureinpicture', () => { if (state.visual) enterPiP(); }); } catch (e) {}
     } catch (e) {}
   }
 
@@ -2021,6 +2028,7 @@ input[type="range"]::-moz-range-thumb{
 
     resetAudioSchedule(false);
     startScheduler();
+    if (state.visual) ensurePiPStream();
     requestWakeLock();
     startTimer();
     updateTransportUI();
@@ -2055,10 +2063,12 @@ input[type="range"]::-moz-range-thumb{
           stopBinauralLayer();
           stopAmbientLayer();
           stopBackgroundAudio();
+          if (!pipActive) { stopPiPRenderLoop(); try { if (pipVideo) pipVideo.pause(); } catch (e) {} }
         }
       }, (smoothSeconds + 0.15) * 1000);
     } else {
       stopBackgroundAudio();
+      if (!pipActive) { stopPiPRenderLoop(); try { if (pipVideo) pipVideo.pause(); } catch (e) {} }
     }
   }
 
@@ -2873,9 +2883,196 @@ input[type="range"]::-moz-range-thumb{
     }
   });
 
+  /* ── Picture-in-Picture Mini Lightbar (floating popup when leaving tab/app) ── */
+  const pipCanvas = $('#pip-canvas');
+  const pipVideo = $('#pip-video');
+  const pipTrail = [];
+  let pipStreamReady = false;
+  let pipActive = false;
+  let pipTimer = null;
+
+  const pipSupported = !!(
+    pipCanvas && pipCanvas.captureStream && pipVideo &&
+    (document.pictureInPictureEnabled || typeof pipVideo.webkitSetPresentationMode === 'function')
+  );
+  if (!pipSupported) {
+    if ($('#btn-pip')) $('#btn-pip').style.display = 'none';
+    if ($('#focus-pip-btn')) $('#focus-pip-btn').style.display = 'none';
+  }
+
+  function updatePiPButtons() {
+    const label = pipActive ? 'Close Mini' : 'Pop-out';
+    if ($('#btn-pip')) { $('#btn-pip').textContent = label; $('#btn-pip').classList.toggle('active', pipActive); }
+    if ($('#focus-pip-btn')) { $('#focus-pip-btn').textContent = label; $('#focus-pip-btn').classList.toggle('active', pipActive); }
+  }
+
+  function drawPiPFrame() {
+    if (!pipCanvas) return;
+    const width = pipCanvas.width, height = pipCanvas.height;
+    const c = pipCanvas.getContext('2d');
+    const cs = getComputedStyle(document.documentElement);
+    const bg = cs.getPropertyValue('--desk').trim() || '#0a0c0f';
+    const { orb, line, muted, bone } = getThemeColors();
+
+    // Compute phase directly from Web Audio clock so PiP stays 100% live in background
+    let xNorm = 0, yNorm = 0;
+    if (state.playing && !state.inRest && ctx) {
+      const ph = phaseAt(ctx.currentTime);
+      const raw = waveAt(ph);
+      xNorm = raw * state.depth;
+      if (state.motionPath === 'diag-up') yNorm = -raw * 0.62;
+      else if (state.motionPath === 'diag-down') yNorm = raw * 0.62;
+      else if (state.motionPath === 'figure8') yNorm = Math.sin(ph * 2) * 0.56;
+    }
+
+    c.fillStyle = bg;
+    c.fillRect(0, 0, width, height);
+
+    const padX = 56, padY = 34;
+    const trackW = width - padX * 2, trackH = height - padY * 2;
+    const cx = width * 0.5, cy = height * 0.5;
+
+    if (state.guides) {
+      c.strokeStyle = line;
+      c.lineWidth = 2;
+      c.beginPath();
+      if (state.motionPath === 'horizontal') { c.moveTo(padX, cy); c.lineTo(width - padX, cy); }
+      else if (state.motionPath === 'diag-up') { c.moveTo(padX, cy + trackH * 0.31); c.lineTo(width - padX, cy - trackH * 0.31); }
+      else if (state.motionPath === 'diag-down') { c.moveTo(padX, cy - trackH * 0.31); c.lineTo(width - padX, cy + trackH * 0.31); }
+      else {
+        for (let i = 0; i <= 72; i++) {
+          const a = (i / 72) * Math.PI * 2;
+          const gx = cx + Math.sin(a) * (trackW * 0.5) * state.depth;
+          const gy = cy + Math.sin(a * 2) * (trackH * 0.28);
+          if (i === 0) c.moveTo(gx, gy); else c.lineTo(gx, gy);
+        }
+      }
+      c.stroke();
+
+      c.beginPath(); c.moveTo(cx, cy - 10); c.lineTo(cx, cy + 10); c.stroke();
+      c.fillStyle = muted;
+      c.font = '600 15px "IBM Plex Mono", ui-monospace, monospace';
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText('L', padX - 24, cy);
+      c.fillText('R', width - padX + 24, cy);
+    }
+
+    // Subtle status & timer in top corners
+    c.fillStyle = muted;
+    c.font = '500 13px "IBM Plex Mono", ui-monospace, monospace';
+    c.textBaseline = 'top';
+    c.textAlign = 'left';
+    c.fillText(state.inRest ? `REST ${state.restRemaining}s` : (state.playing ? 'EMDR' : 'PAUSED'), 16, 12);
+    c.fillStyle = bone;
+    c.textAlign = 'right';
+    c.fillText(formatTime(state.remainingSeconds), width - 16, 12);
+
+    const orbX = cx + xNorm * (trackW * 0.5);
+    const orbY = cy + yNorm * (trackH * 0.5);
+
+    const trailCfg = TRAILS.find((t) => t.id === state.trail) || TRAILS[1];
+    if (trailCfg.len > 0) {
+      pipTrail.push({ x: orbX, y: orbY });
+      while (pipTrail.length > Math.min(18, trailCfg.len)) pipTrail.shift();
+      for (let i = 0; i < pipTrail.length; i++) {
+        const p = pipTrail[i], frac = (i + 1) / pipTrail.length;
+        c.globalAlpha = frac * (state.playing && !state.inRest ? 0.24 : 0.06);
+        c.fillStyle = orb;
+        c.beginPath(); c.arc(p.x, p.y, 6 + frac * 11, 0, Math.PI * 2); c.fill();
+      }
+    } else pipTrail.length = 0;
+
+    const sizeCfg = SIZES.find((s) => s.id === state.orbSize) || SIZES[1];
+    const baseR = sizeCfg.px * 1.45;
+    const grad = c.createRadialGradient(orbX, orbY, 2, orbX, orbY, baseR * 2.4);
+    c.globalAlpha = (state.playing && !state.inRest) ? 0.36 : 0.16;
+    grad.addColorStop(0, orb); grad.addColorStop(1, 'transparent');
+    c.fillStyle = grad;
+    c.beginPath(); c.arc(orbX, orbY, baseR * 2.4, 0, Math.PI * 2); c.fill();
+
+    c.globalAlpha = state.inRest ? 0.45 : 1;
+    c.fillStyle = orb;
+    c.beginPath(); c.arc(orbX, orbY, baseR, 0, Math.PI * 2); c.fill();
+
+    c.globalAlpha = 0.42;
+    c.fillStyle = '#ffffff';
+    c.beginPath(); c.arc(orbX - baseR * 0.26, orbY - baseR * 0.26, baseR * 0.26, 0, Math.PI * 2); c.fill();
+    c.globalAlpha = 1;
+  }
+
+  function startPiPRenderLoop() {
+    if (pipTimer) return;
+    drawPiPFrame();
+    pipTimer = setInterval(drawPiPFrame, 33);
+  }
+
+  function stopPiPRenderLoop() {
+    if (pipTimer) { clearInterval(pipTimer); pipTimer = null; }
+  }
+
+  function ensurePiPStream() {
+    if (!pipSupported) return Promise.resolve(false);
+    startPiPRenderLoop();
+    if (!pipStreamReady) {
+      try {
+        pipVideo.srcObject = pipCanvas.captureStream(30);
+        pipStreamReady = true;
+      } catch (e) { return Promise.resolve(false); }
+    }
+    return pipVideo.play().then(() => true).catch(() => false);
+  }
+
+  async function enterPiP() {
+    if (!pipSupported) { showToast('Picture-in-Picture not supported in this browser'); return; }
+    const ok = await ensurePiPStream();
+    if (!ok) { showToast('Could not start mini lightbar'); return; }
+    try {
+      if (document.pictureInPictureEnabled && typeof pipVideo.requestPictureInPicture === 'function') {
+        if (document.pictureInPictureElement !== pipVideo) await pipVideo.requestPictureInPicture();
+      } else if (typeof pipVideo.webkitSetPresentationMode === 'function') {
+        pipVideo.webkitSetPresentationMode('picture-in-picture');
+      }
+      pipActive = true;
+      updatePiPButtons();
+    } catch (e) {
+      showToast('Tap Start first to enable mini pop-out');
+    }
+  }
+
+  async function exitPiP() {
+    try {
+      if (document.pictureInPictureElement === pipVideo) await document.exitPictureInPicture();
+      else if (typeof pipVideo.webkitSetPresentationMode === 'function') pipVideo.webkitSetPresentationMode('inline');
+    } catch (e) {}
+    pipActive = false;
+    if (!state.playing) { stopPiPRenderLoop(); try { pipVideo.pause(); } catch (e) {} }
+    updatePiPButtons();
+  }
+
+  function togglePiP() { pipActive ? exitPiP() : enterPiP(); }
+
+  if (pipVideo) {
+    pipVideo.addEventListener('enterpictureinpicture', () => { pipActive = true; startPiPRenderLoop(); updatePiPButtons(); });
+    pipVideo.addEventListener('leavepictureinpicture', () => {
+      pipActive = false;
+      if (!state.playing) { stopPiPRenderLoop(); try { pipVideo.pause(); } catch (e) {} }
+      updatePiPButtons();
+    });
+    pipVideo.addEventListener('webkitpresentationmodechanged', () => {
+      pipActive = pipVideo.webkitPresentationMode === 'picture-in-picture';
+      if (pipActive) startPiPRenderLoop();
+      else if (!state.playing) { stopPiPRenderLoop(); try { pipVideo.pause(); } catch (e) {} }
+      updatePiPButtons();
+    });
+  }
+
+  if ($('#btn-pip')) $('#btn-pip').addEventListener('click', togglePiP);
+  if ($('#focus-pip-btn')) $('#focus-pip-btn').addEventListener('click', togglePiP);
+
   function redrawAll() {
     if (state.focusMode) drawCanvas($('#focus-canvas'));
     else if (state.visual) drawCanvas($('#stage-canvas'));
+    if (pipActive) drawPiPFrame();
   }
   addEventListener('yr-theme', redrawAll);
   addEventListener('resize', redrawAll);
@@ -2883,6 +3080,7 @@ input[type="range"]::-moz-range-thumb{
   // Initial render
   syncControlsFromState();
   updateTransportUI();
+  updatePiPButtons();
   redrawAll();
 })();
 </script>
