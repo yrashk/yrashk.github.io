@@ -1170,6 +1170,17 @@ input[type="range"]::-moz-range-thumb{
         ambient: 'pink', ambientVol: 0.20, visual: true, motionPath: 'horizontal', orbColor: 'bone',
         sessionMode: 'timer', timerSeconds: 1500
       }
+    },
+    {
+      id: 'wake-alert',
+      label: 'Wake & Alert',
+      sub: 'Tap · 1.15 Hz · High Beta 18 Hz',
+      config: {
+        voice: 'tap', pattern: 'alternate', speedHz: 1.15, depth: 0.94, bilateralVol: 0.86, pitch: 330, lrSplit: 0.10,
+        binauralEnabled: true, binauralHz: 18.0, binauralVol: 0.26, carrierHz: 240, carrierLink: false,
+        ambient: 'pink', ambientVol: 0.14, visual: true, motionPath: 'horizontal', orbColor: 'signal',
+        sessionMode: 'timer', timerSeconds: 600
+      }
     }
   ];
 
