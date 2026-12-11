@@ -451,6 +451,32 @@
         "Built by AI agents directed by the author, like libycxx before it. Open to anyone with spare LLM capacity to point at it."
     ) .
 
+:yrashk yr:built :fiatasm .
+:fiatasm
+    a                  yr:Project, schema:CreativeWork ;
+    schema:name        "Fiat Assembler" ;
+    schema:url         <https://fiatasm.org> ;
+    schema:description "A small generic macro assembler that assembles itself." ;
+    schema:abstract    "Its core knows only bytes, names, rules and guards — no CPU and no file format. Written in Lira, a portable assembly language that is itself just rules, with no external assembler or linker." ;
+    yr:quote           "A program is a set of decrees. Assembly is checking that they hold." ;
+    yr:voice           "A program is a set of decrees. Assembly is checking that they hold." ;
+    yr:role            "author" ;
+    yr:status          "active" ;
+    yr:group           "experimental" ;
+    yr:sector          <sector/machines> ;
+    ord:inOrdering     <ordering/chart> ;
+    ord:rank           195 ;
+    yr:start           "2026"^^xsd:gYear ;
+    yr:weight          3 ;
+    yr:position        0.12 ;
+    yr:color           "#f29472" ;
+    yr:repos           ( <repo/yrashk/fiatasm> ) ;
+    yr:notes           (
+        "Targets x86-64, AArch64, RISC-V 64, WebAssembly, eBPF, Metal AIR, SPIR-V and CUDA Tile IR, emitting static ELF and Mach-O executables directly."
+        "Every output byte carries provenance back to its source and architecture manual page (--why, --provenance), with opt-in per-target optimization overlays proved in Z3."
+        "Includes a self-hosted interactive REPL with live register and memory panes, plus a browser playground at fiatasm.org."
+    ) .
+
 :yrashk yr:built :flyology .
 :flyology
     a                  yr:Project, schema:CreativeWork ;
