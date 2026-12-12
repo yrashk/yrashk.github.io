@@ -1,0 +1,3164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EMDR Bilateral Studio — Yurii Rashkovskii</title>
+<meta name="description" content="Real-time Web Audio bilateral panning, isolated binaural beats, and a phase-locked visual lightbar. Runs locally in your browser and works offline.">
+<meta name="author" content="Yurii Rashkovskii">
+<link rel="canonical" href="https://yrashk.com/emdr/">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0c0e11">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EMDR Studio">
+<link rel="manifest" href="/emdr/manifest.webmanifest">
+<script>(function(){var t='dark';try{var q=new URLSearchParams(location.search).get('theme');if(q==='paper'||q==='dark'){localStorage.setItem('yr-theme',q);t=q;}else{t=localStorage.getItem('yr-theme')==='paper'?'paper':'dark';}}catch(e){}document.documentElement.setAttribute('data-theme',t);})()</script>
+<meta property="og:type" content="website">
+<meta property="og:title" content="EMDR Bilateral Studio — Yurii Rashkovskii">
+<meta property="og:description" content="Real-time bilateral audio panning, isolated binaural beats, and a phase-locked visual lightbar. Zero subscriptions, works offline.">
+<meta property="og:url" content="https://yrashk.com/emdr/">
+<meta property="og:site_name" content="Yurii Rashkovskii">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:site" content="@yrashk">
+<link rel="icon" href="/favicon-32x32.png?v=6fcedaef64" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon.png?v=0233ca45be" sizes="180x180" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=0233ca45be">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root,:root[data-theme="dark"]{
+  --bg:#0c0e11; --desk:#0a0c0f; --panel:#121518; --panel-2:#181c21; --panel-3:#1e2329;
+  --line:#242a31; --line-2:#30373f;
+  --bone:#e9e4d9; --bone-2:#b7b1a6; --bone-3:#7f7a71; --bone-4:#514d47;
+  --signal:#ff6a3d; --signal-2:#ffa98a; --signal-dim:rgba(255,106,61,.16); --signal-glow:rgba(255,106,61,.55);
+  --sage:#8fb996; --amber:#d9c89a; --ice:#9fd0ff;
+  --sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --serif:"Instrument Serif",Georgia,serif;
+  --bar:38px; --gap:6px; --r:7px; --ease:cubic-bezier(.2,.7,.2,1);
+}
+:root[data-theme="paper"]{
+  --bg:#ece7dc; --desk:#e4ded2; --panel:#f6f2ea; --panel-2:#ece7dc; --panel-3:#e2dccf;
+  --line:#d7d0c2; --line-2:#c4bcad;
+  --bone:#17191c; --bone-2:#3d3a35; --bone-3:#6e695f; --bone-4:#a39c8f;
+  --signal:#d9481f; --signal-2:#b53a16; --signal-dim:rgba(217,72,31,.12); --signal-glow:rgba(217,72,31,.35);
+  --sage:#3f7a4a; --amber:#8a6b1e; --ice:#1f5f8f;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{height:100%}
+body{
+  margin:0; min-height:100%; background:var(--desk); color:var(--bone);
+  font:15px/1.55 var(--sans); -webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(rgba(255,255,255,.035) 1px,transparent 1px);
+  background-size:22px 22px; background-position:11px 11px;
+}
+:root[data-theme="paper"] body{background-image:radial-gradient(rgba(0,0,0,.05) 1px,transparent 1px)}
+a{color:inherit}
+button,input,select{font:inherit; color:inherit; touch-action:manipulation}
+button{background:none; border:0; padding:0; cursor:pointer}
+::selection{background:var(--signal); color:#fff}
+:focus-visible{outline:2px solid var(--signal); outline-offset:2px; border-radius:3px}
+.sr-only{position:absolute!important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0}
+kbd{font:500 10.5px/1 var(--mono); color:var(--bone-2); background:var(--panel-3); border:1px solid var(--line-2); border-bottom-width:2px; border-radius:4px; padding:3px 5px 2px; white-space:nowrap}
+.skip{position:absolute; left:12px; top:-40px; background:var(--signal); color:#0c0e11; padding:8px 12px; border-radius:5px; z-index:50; font:500 12px var(--mono); text-decoration:none}
+.skip:focus{top:50px}
+
+/* ───────── top bar (matches article.html & desktop shell) ───────── */
+#bar{
+  position:fixed; top:0; left:0; right:0; height:var(--bar); z-index:20;
+  display:flex; align-items:center; gap:20px; padding:0 14px;
+  background:var(--bg); border-bottom:1px solid var(--line);
+  font:500 11px/1 var(--mono); letter-spacing:.07em; text-transform:uppercase;
+  color:var(--bone-3); white-space:nowrap;
+}
+.brand{display:flex; align-items:center; gap:9px; color:var(--bone); text-decoration:none; text-transform:none; font-size:12.5px; letter-spacing:.02em}
+.brand .bands{display:grid; gap:2px; width:16px}
+.brand .bands i{display:block; height:2px; background:var(--bone); border-radius:1px}
+.brand .bands i:nth-child(2){width:70%}
+.brand .bands i:nth-child(3){width:85%; background:var(--signal)}
+.brand .bands i:nth-child(4){width:55%}
+.crumb{display:flex; gap:8px; align-items:center; color:var(--bone-3); min-width:0}
+.crumb a{color:var(--bone-2); text-decoration:none}
+.crumb a:hover{color:var(--signal)}
+.crumb .cur{color:var(--bone-4)}
+.cores{display:flex; gap:3px; align-items:center; margin-left:auto}
+.cores i{display:block; width:9px; height:15px; border-radius:2px; background:var(--panel-3); border:1px solid var(--line-2); transition:background .12s,border-color .12s,box-shadow .12s}
+.cores i.on{background:var(--signal); border-color:var(--signal); box-shadow:0 0 8px var(--signal-glow)}
+.cores i.dim{background:color-mix(in oklab,var(--signal) 40%,var(--panel-3)); border-color:color-mix(in oklab,var(--signal) 45%,var(--line-2))}
+.cores span{margin-left:8px; color:var(--bone-4)}
+.cores span b{color:var(--bone-3); font-weight:500; font-variant-numeric:tabular-nums}
+.clock{color:var(--bone-2)}
+.clock b{color:var(--bone); font-weight:500; font-variant-numeric:tabular-nums}
+.city{font-style:normal}
+.city.here{text-decoration:underline; text-decoration-color:var(--signal); text-decoration-thickness:1.5px; text-underline-offset:4px; text-decoration-skip-ink:none}
+.ua{font-size:13px; line-height:1}
+.tools{display:flex; gap:6px}
+.tools a,.tools button{
+  display:flex; gap:7px; align-items:center; height:24px; padding:0 9px;
+  border:1px solid var(--line); border-radius:5px; color:var(--bone-3); text-decoration:none;
+  font:500 11px/1 var(--mono); letter-spacing:.07em; text-transform:uppercase;
+}
+.tools a:hover,.tools button:hover{color:var(--bone); border-color:var(--line-2)}
+.tools button[aria-pressed="true"]{color:var(--bone); background:var(--panel-2)}
+
+/* ───────── window shell ───────── */
+#app-shell{
+  position:fixed; left:0; right:0; top:var(--bar); bottom:0;
+  padding:var(--gap); display:flex;
+  transition:filter .22s var(--ease), opacity .22s var(--ease);
+}
+#app-shell.is-blurred{filter:blur(12px); opacity:.3; pointer-events:none; user-select:none}
+.win{
+  flex:1; min-width:0; display:flex; flex-direction:column;
+  background:var(--panel);
+  border:1px solid color-mix(in oklab,var(--signal) 55%,var(--line));
+  border-radius:var(--r); overflow:hidden;
+}
+.win-h{
+  flex:none; height:30px; display:flex; align-items:center; gap:10px;
+  padding:0 6px 0 12px; border-bottom:1px solid var(--line);
+  font:500 10.5px/1 var(--mono); letter-spacing:.1em; text-transform:uppercase;
+  color:var(--bone-3); user-select:none; white-space:nowrap;
+}
+.win-h .idx{color:var(--bone-4)}
+.win-h .ttl{color:var(--signal)}
+.win-h .sub{color:var(--bone-4); letter-spacing:.06em; text-transform:none; font-weight:400; overflow:hidden; text-overflow:ellipsis; min-width:0}
+.win-h .off-pill{
+  display:inline-flex; align-items:center; gap:5px; padding:2px 7px; border-radius:4px;
+  border:1px solid var(--line); background:var(--panel-2); color:var(--bone-3);
+  font-size:10px; letter-spacing:.06em;
+}
+.win-h .off-pill .dot{width:6px; height:6px; border-radius:50%; background:var(--bone-4)}
+.win-h .off-pill.ready .dot{background:var(--sage)}
+.win-h .off-pill.ready{color:var(--sage); border-color:color-mix(in oklab,var(--sage) 40%,var(--line))}
+.win-h .off-pill.offline .dot{background:var(--signal)}
+.win-h .off-pill.offline{color:var(--signal-2); border-color:color-mix(in oklab,var(--signal) 45%,var(--line))}
+.win-h .ctl{margin-left:auto; display:flex; align-items:center; gap:4px}
+.win-h .ctl a{
+  display:flex; align-items:center; gap:6px; height:22px; padding:0 8px;
+  border-radius:4px; color:var(--bone-3); text-decoration:none;
+  font:500 10.5px/1 var(--mono); letter-spacing:.08em;
+}
+.win-h .ctl a:hover{color:var(--bone); background:var(--panel-3)}
+.win-h .ctl a.x{color:var(--bone-4); font-size:14px; padding:0 7px}
+.win-h .ctl a.x:hover{color:var(--signal)}
+.win-b{flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){.win-b{scroll-behavior:auto}}
+
+/* ───────── studio container ───────── */
+.wrap{
+  max-width:1080px; margin:0 auto;
+  padding:28px 32px 72px;
+  display:grid; gap:20px;
+}
+
+/* hero */
+.hero{
+  display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:14px 20px;
+  padding-bottom:18px; border-bottom:1px solid var(--line);
+}
+.hero-copy{min-width:0; flex:1 1 360px}
+.eyebrow{
+  font:500 10.5px/1 var(--mono); letter-spacing:.11em; text-transform:uppercase;
+  color:var(--signal); margin:0 0 8px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+}
+.eyebrow span{color:var(--bone-4)}
+h1{
+  font:600 clamp(24px,2.8vw,32px)/1.12 var(--sans); letter-spacing:-.022em;
+  margin:0 0 6px; color:var(--bone);
+}
+.lede{margin:0; color:var(--bone-2); font-size:14.5px; max-width:62ch}
+.hero-acts{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+
+/* buttons */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  height:32px; padding:0 12px; border-radius:5px;
+  border:1px solid var(--line-2); background:var(--panel-2); color:var(--bone-2);
+  font:500 11.5px/1 var(--mono); letter-spacing:.05em; text-decoration:none;
+  transition:border-color .15s, color .15s, background .15s, transform .1s;
+  white-space:nowrap;
+}
+.btn:hover{border-color:var(--bone-3); color:var(--bone); background:var(--panel-3)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{
+  background:var(--signal); border-color:var(--signal); color:#0c0e11; font-weight:600;
+  height:38px; padding:0 18px; font-size:12.5px; letter-spacing:.06em; text-transform:uppercase;
+}
+:root[data-theme="paper"] .btn.primary{color:#fff}
+.btn.primary:hover{filter:brightness(1.06); border-color:var(--signal)}
+.btn.active{border-color:var(--signal); color:var(--signal); background:var(--signal-dim)}
+.btn.sm{height:28px; padding:0 10px; font-size:11px}
+
+/* presets strip */
+.presets-sec{display:grid; gap:8px}
+.sec-head{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  font:500 10.5px/1 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--bone-3);
+}
+.sec-head .hint{text-transform:none; letter-spacing:.02em; color:var(--bone-3); font-weight:400; font-size:11.5px}
+.preset-strip{
+  display:flex; gap:8px; overflow-x:auto; padding-bottom:6px;
+  scroll-snap-type:x proximity; scrollbar-width:thin; scrollbar-color:var(--line-2) transparent;
+}
+.preset-strip::-webkit-scrollbar{height:5px}
+.preset-strip::-webkit-scrollbar-track{background:transparent}
+.preset-strip::-webkit-scrollbar-thumb{background:var(--line-2); border-radius:999px}
+.preset-chip{
+  flex:0 0 auto; scroll-snap-align:start;
+  display:flex; flex-direction:column; align-items:flex-start; gap:3px;
+  padding:9px 12px; border-radius:6px;
+  border:1px solid var(--line); background:var(--panel-2);
+  text-align:left; transition:border-color .15s, background .15s;
+  position:relative;
+}
+.preset-chip:hover{border-color:var(--line-2); background:var(--panel-3)}
+.preset-chip.on{
+  border-color:var(--signal); background:var(--signal-dim);
+}
+.preset-chip .pt{font:600 12.5px/1.2 var(--sans); color:var(--bone); white-space:nowrap}
+.preset-chip.on .pt{color:var(--signal-2)}
+:root[data-theme="paper"] .preset-chip.on .pt{color:var(--signal)}
+.preset-chip .ps{font:400 11px/1.2 var(--mono); color:var(--bone-3); white-space:nowrap}
+.preset-chip .del{
+  position:absolute; top:4px; right:4px; width:18px; height:18px; border-radius:3px;
+  display:grid; place-items:center; font:500 12px/1 var(--mono); color:var(--bone-4);
+}
+.preset-chip .del:hover{color:var(--signal); background:var(--panel)}
+.preset-save{
+  flex:0 0 auto; display:inline-flex; align-items:center; gap:6px;
+  padding:9px 12px; border-radius:6px; border:1px dashed var(--line-2);
+  color:var(--bone-3); font:500 11.5px/1 var(--mono); white-space:nowrap;
+}
+.preset-save:hover{border-color:var(--signal); color:var(--signal)}
+
+/* ───────── visual stage & transport ───────── */
+.stage-card{
+  background:var(--panel-2); border:1px solid var(--line); border-radius:var(--r);
+  padding:16px 18px; display:grid; gap:14px;
+}
+.stage-top{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px}
+.pan-hud{display:flex; align-items:center; gap:8px; font:500 11.5px/1 var(--mono)}
+.ear-badge{
+  padding:4px 8px; border-radius:4px; border:1px solid var(--line-2);
+  background:var(--panel-3); color:var(--bone); font-weight:600;
+  transition:opacity .1s, border-color .1s, color .1s;
+}
+.ear-badge.hot{border-color:var(--signal); color:var(--signal)}
+.pan-val{color:var(--bone-3); width:68px; text-align:center; font-variant-numeric:tabular-nums}
+.status-pill{
+  display:inline-flex; align-items:center; gap:6px;
+  padding:4px 9px; border-radius:4px; border:1px solid var(--line);
+  background:var(--panel); color:var(--bone-3);
+  font:500 11px/1 var(--mono); letter-spacing:.04em;
+}
+.status-pill .sdot{width:6px; height:6px; border-radius:50%; background:var(--bone-4)}
+.status-pill.live{color:var(--bone); border-color:color-mix(in oklab,var(--signal) 50%,var(--line))}
+.status-pill.live .sdot{background:var(--signal); box-shadow:0 0 8px var(--signal-glow)}
+.status-pill.rest{color:var(--sage); border-color:color-mix(in oklab,var(--sage) 45%,var(--line))}
+.status-pill.rest .sdot{background:var(--sage)}
+
+.stage-right{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.pip-hidden{position:fixed; right:0; bottom:0; width:16px; height:16px; opacity:.001; pointer-events:none; z-index:-1}
+.check-lbl{
+  display:inline-flex; align-items:center; gap:6px; font:500 11.5px/1 var(--mono);
+  color:var(--bone-2); cursor:pointer; user-select:none;
+}
+.check-lbl input{accent-color:var(--signal); width:14px; height:14px; cursor:pointer; margin:0}
+
+.canvas-box{
+  position:relative; width:100%; border-radius:6px;
+  border:1px solid var(--line); background:var(--desk); overflow:hidden;
+}
+.canvas-box.hidden{display:none}
+#stage-canvas{display:block; width:100%; height:172px}
+
+.transport{
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 16px;
+  padding-top:4px;
+}
+.transport-l{display:flex; align-items:center; gap:8px}
+.transport-r{display:flex; flex-wrap:wrap; align-items:center; gap:12px 16px}
+.inline-ctl{display:flex; align-items:center; gap:8px; font:500 11.5px/1 var(--mono); color:var(--bone-3)}
+.inline-ctl select{
+  height:30px; padding:0 8px; border-radius:5px;
+  border:1px solid var(--line-2); background:var(--panel); color:var(--bone);
+  font:500 11.5px/1 var(--mono); cursor:pointer;
+}
+.timer-readout{
+  font:500 13px/1 var(--mono); color:var(--bone); font-variant-numeric:tabular-nums;
+  min-width:54px; text-align:right;
+}
+.vol-wrap{display:flex; align-items:center; gap:8px; min-width:155px}
+.vol-wrap input[type="range"]{width:96px}
+.vol-val{font:500 11.5px/1 var(--mono); color:var(--bone-2); width:34px; text-align:right; font-variant-numeric:tabular-nums}
+
+/* ───────── range sliders ───────── */
+input[type="range"]{
+  -webkit-appearance:none; appearance:none;
+  height:5px; border-radius:999px; background:var(--line-2); outline:none; cursor:pointer;
+}
+input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none; appearance:none;
+  width:16px; height:16px; border-radius:50%;
+  background:var(--signal); border:2px solid var(--panel);
+  box-shadow:0 1px 4px rgba(0,0,0,.35); transition:transform .12s;
+}
+input[type="range"]::-webkit-slider-thumb:hover{transform:scale(1.14)}
+input[type="range"]::-moz-range-thumb{
+  width:16px; height:16px; border-radius:50%;
+  background:var(--signal); border:2px solid var(--panel);
+  box-shadow:0 1px 4px rgba(0,0,0,.35);
+}
+@media (pointer:coarse){
+  input[type="range"]{height:7px}
+  input[type="range"]::-webkit-slider-thumb{width:24px; height:24px}
+  input[type="range"]::-moz-range-thumb{width:24px; height:24px}
+}
+
+/* ───────── studio racks ───────── */
+.racks{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+.rack{
+  background:var(--panel-2); border:1px solid var(--line); border-radius:var(--r);
+  padding:16px 18px; display:grid; gap:16px; align-content:start;
+}
+.rack.wide{grid-column:1 / -1}
+.rack-h{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding-bottom:10px; border-bottom:1px solid var(--line);
+}
+.rack-h h2{
+  margin:0; font:600 13px/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--bone);
+}
+.rack-h span{font:400 11px/1 var(--mono); color:var(--bone-3)}
+
+.field{display:grid; gap:7px}
+.field-top{display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px}
+.field-lbl{font:500 11px/1 var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--bone-3)}
+.field-val{font:500 11.5px/1 var(--mono); color:var(--bone); font-variant-numeric:tabular-nums}
+.ticks{display:flex; justify-content:space-between; font:400 10.5px/1 var(--mono); color:var(--bone-4)}
+
+.opt-grid{display:grid; gap:6px}
+.opt-grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opt-grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opt-grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.opt-grid.cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}
+
+.opt{
+  display:flex; flex-direction:column; align-items:flex-start; gap:2px;
+  padding:8px 10px; border-radius:5px;
+  border:1px solid var(--line); background:var(--panel); color:var(--bone-2);
+  text-align:left; transition:border-color .14s, background .14s, color .14s;
+  min-width:0;
+}
+.opt:hover:not(:disabled){border-color:var(--line-2); color:var(--bone); background:var(--panel-3)}
+.opt.on{border-color:var(--signal); background:var(--signal-dim); color:var(--bone)}
+.opt:disabled{opacity:.38; cursor:not-allowed}
+.opt .ot{font:600 12px/1.2 var(--sans); color:inherit; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%}
+.opt.on .ot{color:var(--signal-2)}
+:root[data-theme="paper"] .opt.on .ot{color:var(--signal)}
+.opt .od{font:400 10.5px/1.25 var(--mono); color:var(--bone-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%}
+.opt.flat{align-items:center; justify-content:center; padding:7px 8px; font:500 11.5px/1.1 var(--mono)}
+.opt.flat.on{color:var(--signal-2)}
+:root[data-theme="paper"] .opt.flat.on{color:var(--signal)}
+
+.subbox{
+  padding:12px 14px; border-radius:6px; border:1px solid var(--line); background:var(--panel);
+  display:grid; gap:12px;
+}
+.subbox-h{display:flex; align-items:center; justify-content:space-between; gap:10px}
+.subbox-h .st{font:600 12px/1.2 var(--sans); color:var(--bone)}
+.subbox-h .sd{font:400 11px/1.3 var(--mono); color:var(--bone-3); margin-top:2px}
+.pair{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.wide-split{display:grid; grid-template-columns:1fr 1fr; gap:20px}
+
+.swatches{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+.swatch{
+  width:26px; height:26px; border-radius:50%; border:2px solid var(--line-2);
+  display:grid; place-items:center; transition:transform .12s, border-color .12s;
+}
+.swatch:hover{transform:scale(1.1)}
+.swatch.on{border-color:var(--bone); box-shadow:0 0 0 2px var(--signal-dim)}
+.swatch i{width:14px; height:14px; border-radius:50%; display:block}
+
+/* ───────── theory & research prose (matches article.html) ───────── */
+.theory{
+  margin-top:8px; padding-top:24px; border-top:1px solid var(--line);
+  display:grid; gap:18px;
+}
+.theory-head{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:8px}
+.theory-head h2{
+  margin:0; font:600 clamp(20px,2.2vw,25px)/1.2 var(--sans); letter-spacing:-.015em; color:var(--bone);
+}
+.theory-head span{font:500 10.5px/1 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--bone-4)}
+.theory-grid{display:grid; grid-template-columns:1fr 1fr; gap:18px 28px}
+.theory-block{display:grid; gap:8px; align-content:start}
+.theory-block h3{
+  margin:0; font:600 15px/1.3 var(--sans); color:var(--bone);
+  display:flex; align-items:center; gap:8px;
+}
+.theory-block h3 .num{font:500 11px/1 var(--mono); color:var(--signal)}
+.theory-block p{margin:0; color:var(--bone-2); font-size:14.5px; line-height:1.62; text-wrap:pretty}
+.theory-block code{
+  font:500 .86em var(--mono); background:var(--panel-2); border:1px solid var(--line);
+  border-radius:4px; padding:.08em .32em; color:var(--bone);
+}
+.theory-block strong{color:var(--bone); font-weight:600}
+
+.adm{
+  display:grid; grid-template-columns:auto 1fr; gap:4px 14px;
+  padding:14px 16px 14px 14px; border:1px solid var(--line-2);
+  border-left:3px solid var(--signal); border-radius:0 6px 6px 0;
+  background:linear-gradient(90deg,var(--signal-dim),var(--panel-2) 60%);
+}
+.adm .ic{
+  grid-row:1/3; width:22px; height:22px; display:grid; place-items:center;
+  border:1px solid var(--signal); border-radius:50%; color:var(--signal);
+  font:600 12px var(--mono); margin-top:2px;
+}
+.adm .t{font:500 11px/1.6 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--signal); align-self:center}
+.adm .b{grid-column:2; font-size:14px; line-height:1.58; color:var(--bone-2)}
+.adm .b strong{color:var(--bone)}
+
+/* footer */
+.foot{
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 18px;
+  padding-top:16px; border-top:1px solid var(--line);
+  font:400 11.5px/1.5 var(--mono); color:var(--bone-3);
+}
+.foot .keys{display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center}
+
+/* ───────── focus overlay (full-screen lightbar) ───────── */
+.focus-overlay{
+  position:fixed; inset:0; z-index:60;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:
+    max(14px,env(safe-area-inset-top))
+    max(14px,env(safe-area-inset-right))
+    max(14px,env(safe-area-inset-bottom))
+    max(14px,env(safe-area-inset-left));
+  background:color-mix(in oklab,var(--desk) 88%,transparent);
+  backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+}
+.focus-overlay.hidden{display:none}
+.focus-card{
+  width:100%; max-width:1120px; height:min(82vh, 640px);
+  display:flex; flex-direction:column;
+  background:var(--panel); border:1px solid color-mix(in oklab,var(--signal) 50%,var(--line));
+  border-radius:var(--r); overflow:hidden;
+  box-shadow:0 24px 60px rgba(0,0,0,.5);
+}
+.focus-bar{
+  flex:none; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;
+  padding:10px 14px; border-bottom:1px solid var(--line); background:var(--bg);
+  transition:opacity .25s;
+}
+.focus-card.hud-hidden .focus-bar,
+.focus-card.hud-hidden .focus-foot{opacity:.12}
+.focus-card.hud-hidden .focus-bar:hover,
+.focus-card.hud-hidden .focus-foot:hover{opacity:1}
+.focus-left{display:flex; align-items:center; gap:10px; font:500 11.5px/1 var(--mono); color:var(--bone-2)}
+.focus-left .fttl{color:var(--signal); letter-spacing:.08em; text-transform:uppercase}
+.focus-right{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+.speed-stepper{
+  display:inline-flex; align-items:center; gap:2px;
+  border:1px solid var(--line-2); border-radius:5px; background:var(--panel-2); padding:2px;
+}
+.speed-stepper button{
+  width:26px; height:24px; border-radius:4px; font:600 13px/1 var(--mono); color:var(--bone);
+}
+.speed-stepper button:hover{background:var(--panel-3); color:var(--signal)}
+.speed-stepper span{padding:0 6px; font:500 11px/1 var(--mono); color:var(--bone-2); font-variant-numeric:tabular-nums}
+.focus-stage{flex:1; min-height:0; position:relative; background:var(--desk)}
+#focus-canvas{display:block; width:100%; height:100%}
+.focus-foot{
+  flex:none; padding:8px 14px; border-top:1px solid var(--line); background:var(--bg);
+  font:400 11.5px/1.4 var(--mono); color:var(--bone-3); text-align:center;
+  transition:opacity .25s;
+}
+
+/* toast */
+.toast{
+  position:fixed; left:50%; bottom:max(20px,env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(16px);
+  z-index:80; padding:8px 14px; border-radius:5px;
+  border:1px solid var(--signal); background:var(--panel); color:var(--bone);
+  font:500 12px/1 var(--mono); opacity:0; pointer-events:none;
+  transition:opacity .18s, transform .18s;
+}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+
+/* ───────── responsive (tablet & mobile) ───────── */
+@media (max-width:960px){
+  .racks,.wide-split,.theory-grid{grid-template-columns:1fr}
+  .wrap{padding:22px 20px 64px}
+}
+@media (max-width:760px){
+  :root{--bar:40px; --gap:0px}
+  #bar{gap:10px; padding:0 12px}
+  #bar .crumb,#bar .clock,#bar .ua,#bar .cores span{display:none}
+  #bar .cores{margin-left:auto; gap:2px}
+  #bar .cores i{width:6px; height:12px}
+  #bar .tools button span,#bar .tools a span{display:none}
+  .win{border-radius:0; border:0}
+  .win-h .sub{display:none}
+  .wrap{
+    padding:18px 14px calc(56px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+    gap:16px;
+  }
+  .stage-card,.rack{padding:14px}
+  .sec-head{flex-direction:column; align-items:flex-start; gap:4px}
+  .btn kbd{display:none}
+  #stage-canvas{height:148px}
+  .opt-grid.cols-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .opt-grid.cols-4,.opt-grid.cols-5{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pair{grid-template-columns:1fr}
+  .transport{gap:12px}
+  .transport-l{width:100%}
+  .transport-l .btn.primary{flex:1}
+  .transport-r{width:100%; display:grid; grid-template-columns:1fr; gap:10px}
+  .inline-ctl{width:100%; justify-content:space-between}
+  .inline-ctl select{flex:1; max-width:160px}
+  .vol-wrap{width:100%; min-width:0}
+  .vol-wrap input[type="range"]{flex:1; min-width:0; width:100%}
+  .focus-card{height:100%; max-height:none; border-radius:6px}
+  .focus-foot .kbd-hint{display:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#studio-main">Skip to studio</a>
+
+<header id="bar" role="banner">
+  <a class="brand" href="/" aria-label="Home"><span class="bands" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Yurii Rashkovskii</a>
+  <nav class="crumb" aria-label="Breadcrumb"><a href="/#app=projects">work</a><span aria-hidden="true">/</span><span class="cur">emdr</span></nav>
+  <div class="cores" id="bar-meter" aria-hidden="true" title="Live L/R bilateral position"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span>pan <b id="bar-pan">C</b></span></div>
+  <div class="clock" aria-live="off"><b id="clock">--:--</b> <span id="zone" style="color:var(--bone-4)">Redwood City · Comox</span></div>
+  <span class="ua" title="Stands with Ukraine" role="img" aria-label="Stands with Ukraine">🇺🇦</span>
+  <div class="tools">
+    <button id="theme" aria-pressed="false" title="Toggle paper theme (p)"><span>paper</span><kbd>p</kbd></button>
+    <a id="atlas-link" href="/#focus=emdr" title="Locate on the Atlas (a)"><span>atlas</span><kbd>a</kbd></a>
+    <a href="/" title="Back to the desktop (esc)"><span>desktop</span><kbd>esc</kbd></a>
+  </div>
+</header>
+
+<main id="app-shell">
+  <section class="win" aria-label="EMDR Bilateral Studio">
+    <header class="win-h">
+      <span class="idx">08</span>
+      <span class="ttl">emdr</span>
+      <span class="sub">/ bilateral &amp; binaural studio · /emdr/</span>
+      <span id="offline-pill" class="off-pill" title="Offline cache status"><span class="dot" aria-hidden="true"></span><span id="offline-label">local</span></span>
+      <div class="ctl">
+        <a href="/#app=projects">← work</a>
+        <a class="x" href="/" aria-label="Close studio and return to the desktop">×</a>
+      </div>
+    </header>
+
+    <div class="win-b" id="scroller">
+      <div class="wrap" id="studio-main">
+
+        <!-- Hero -->
+        <header class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow">work <span>·</span> life <span>·</span> web audio + lightbar</p>
+            <h1>EMDR Bilateral Studio</h1>
+            <p class="lede">Real-time stereo bilateral panning, isolated binaural beats, and a phase-locked visual lightbar. Synthesized locally in your browser; caches itself for offline use.</p>
+          </div>
+          <div class="hero-acts">
+            <button id="btn-test-lr" type="button" class="btn sm" title="Play a soft tone in your left ear, then right ear">Test L / R</button>
+            <a href="#theory" class="btn sm">Theory ↓</a>
+            <button id="btn-share" type="button" class="btn sm" title="Copy a link with your current settings">Copy link</button>
+            <button id="btn-reset" type="button" class="btn sm" title="Restore default studio settings">Reset</button>
+          </div>
+        </header>
+
+        <!-- Presets -->
+        <section class="presets-sec" aria-label="Session Presets">
+          <div class="sec-head">
+            <span>Presets</span>
+            <span class="hint">Headphones recommended for stereo &amp; binaural separation</span>
+          </div>
+          <div id="preset-strip" class="preset-strip"></div>
+        </section>
+
+        <!-- Visual Stage & Transport -->
+        <section class="stage-card" aria-label="Visual Lightbar and Transport">
+          <div class="stage-top">
+            <div class="pan-hud">
+              <span id="badge-l" class="ear-badge">L</span>
+              <span id="pan-readout" class="pan-val">Center</span>
+              <span id="badge-r" class="ear-badge">R</span>
+              <span id="status-pill" class="status-pill"><span class="sdot" aria-hidden="true"></span><span id="status-text">Ready</span></span>
+            </div>
+            <div class="stage-right">
+              <label class="check-lbl">
+                <input id="toggle-visual" type="checkbox" checked>
+                Visual guide
+              </label>
+              <button id="btn-pip" type="button" class="btn sm" title="Floating mini lightbar (Picture-in-Picture)">Pop-out</button>
+              <button id="btn-focus" type="button" class="btn sm" title="Full-screen lightbar (F)">Focus View <kbd>f</kbd></button>
+            </div>
+          </div>
+
+          <div id="visual-container" class="canvas-box">
+            <canvas id="stage-canvas"></canvas>
+          </div>
+
+          <div class="transport">
+            <div class="transport-l">
+              <button id="btn-play" type="button" class="btn primary">
+                <span id="play-icon" aria-hidden="true">▶</span>
+                <span id="play-label">Start Session</span>
+              </button>
+              <button id="btn-mute" type="button" class="btn" title="Mute / Unmute (M)">Mute</button>
+            </div>
+
+            <div class="transport-r">
+              <div class="inline-ctl" id="timer-group">
+                <label for="timer-select">Timer</label>
+                <select id="timer-select">
+                  <option value="0">Continuous</option>
+                  <option value="120">2 min</option>
+                  <option value="300">5 min</option>
+                  <option value="600" selected>10 min</option>
+                  <option value="900">15 min</option>
+                  <option value="1200">20 min</option>
+                  <option value="1500">25 min</option>
+                  <option value="1800">30 min</option>
+                  <option value="2700">45 min</option>
+                  <option value="3600">60 min</option>
+                </select>
+                <span id="timer-display" class="timer-readout">10:00</span>
+              </div>
+
+              <div class="vol-wrap">
+                <label for="master-vol" class="field-lbl">Master</label>
+                <input id="master-vol" type="range" min="0" max="100" value="72" aria-label="Master volume">
+                <span id="master-vol-val" class="vol-val">72%</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Studio Racks -->
+        <div class="racks">
+
+          <!-- Rack 1: Bilateral Sound -->
+          <section class="rack" aria-label="Bilateral Sound Controls">
+            <div class="rack-h">
+              <h2>01 · Bilateral Sound</h2>
+              <span>Left ↔ Right</span>
+            </div>
+
+            <div class="field">
+              <span class="field-lbl">Sound Voice</span>
+              <div id="voice-grid" class="opt-grid cols-3"></div>
+            </div>
+
+            <div class="field">
+              <span class="field-lbl">Panning Curve</span>
+              <div id="pattern-grid" class="opt-grid cols-4"></div>
+            </div>
+
+            <div class="field">
+              <div class="field-top">
+                <label for="speed-slider" class="field-lbl">Sweep Speed</label>
+                <span id="speed-val" class="field-val">0.42 Hz · 25/min · 2.4s</span>
+              </div>
+              <input id="speed-slider" type="range" min="15" max="200" value="42">
+              <div class="ticks">
+                <span>0.15 Hz · Slow</span>
+                <span>0.45 Hz · Grounding</span>
+                <span>1.0 Hz · Clinical</span>
+                <span>2.0 Hz</span>
+              </div>
+            </div>
+
+            <div class="pair">
+              <div class="field">
+                <div class="field-top">
+                  <label for="depth-slider" class="field-lbl">Stereo Width</label>
+                  <span id="depth-val" class="field-val">90%</span>
+                </div>
+                <input id="depth-slider" type="range" min="0" max="100" value="90">
+              </div>
+
+              <div class="field">
+                <div class="field-top">
+                  <label for="bilateral-vol" class="field-lbl">Voice Level</label>
+                  <span id="bilateral-vol-val" class="field-val">85%</span>
+                </div>
+                <input id="bilateral-vol" type="range" min="0" max="100" value="85">
+              </div>
+            </div>
+
+            <div class="pair">
+              <div class="field">
+                <div class="field-top">
+                  <label for="pitch-slider" class="field-lbl">Base Pitch / Tone</label>
+                  <span id="pitch-val" class="field-val">174 Hz</span>
+                </div>
+                <input id="pitch-slider" type="range" min="80" max="528" value="174">
+              </div>
+
+              <div class="field">
+                <div class="field-top">
+                  <label for="lr-split" class="field-lbl">L / R Tone Split</label>
+                  <span id="lr-split-val" class="field-val">+6%</span>
+                </div>
+                <input id="lr-split" type="range" min="0" max="15" value="6">
+              </div>
+            </div>
+          </section>
+
+          <!-- Rack 2: Binaural Beats & Ambience -->
+          <section class="rack" aria-label="Binaural Beats and Ambient Bed">
+            <div class="rack-h">
+              <h2>02 · Binaural &amp; Ambience</h2>
+              <span>Isolated L / R carriers</span>
+            </div>
+
+            <div class="subbox">
+              <div class="subbox-h">
+                <div>
+                  <div class="st">Binaural Beat Layer</div>
+                  <div class="sd" id="carrier-readout">L 171.3 Hz · R 176.8 Hz (Δ 5.5 Hz)</div>
+                </div>
+                <label class="check-lbl">
+                  <input id="binaural-enabled" type="checkbox" checked>
+                  <span id="binaural-state">On</span>
+                </label>
+              </div>
+
+              <div id="binaural-band-grid" class="opt-grid cols-2"></div>
+
+              <div class="pair">
+                <div class="field">
+                  <div class="field-top">
+                    <label for="binaural-hz" class="field-lbl">Beat Offset (Δf)</label>
+                    <span id="binaural-hz-val" class="field-val">5.5 Hz</span>
+                  </div>
+                  <input id="binaural-hz" type="range" min="5" max="400" value="55">
+                </div>
+
+                <div class="field">
+                  <div class="field-top">
+                    <label for="binaural-vol" class="field-lbl">Beat Level</label>
+                    <span id="binaural-vol-val" class="field-val">30%</span>
+                  </div>
+                  <input id="binaural-vol" type="range" min="0" max="100" value="30">
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="field-top">
+                  <label for="carrier-slider" class="field-lbl">Carrier Center (fc)</label>
+                  <div style="display:flex;align-items:center;gap:10px">
+                    <label class="check-lbl" style="font-size:10.5px;color:var(--bone-3)">
+                      <input id="carrier-link" type="checkbox" checked>
+                      Link pitch
+                    </label>
+                    <span id="carrier-val" class="field-val">174 Hz</span>
+                  </div>
+                </div>
+                <input id="carrier-slider" type="range" min="100" max="400" value="174">
+              </div>
+            </div>
+
+            <div class="subbox">
+              <div class="subbox-h">
+                <div class="st">Ambient Background Bed</div>
+                <span id="ambient-vol-val" class="field-val">28%</span>
+              </div>
+              <div id="ambient-grid" class="opt-grid cols-5"></div>
+              <input id="ambient-vol" type="range" min="0" max="100" value="28" aria-label="Ambient background volume">
+            </div>
+          </section>
+
+          <!-- Rack 3: Visual Lightbar & Session Pacing -->
+          <section class="rack wide" aria-label="Visual Lightbar and Session Pacing">
+            <div class="rack-h">
+              <h2>03 · Lightbar &amp; Session Pacing</h2>
+              <span>Geometry · Sets · Envelope</span>
+            </div>
+
+            <div class="wide-split">
+              <!-- Visual customization -->
+              <div class="subbox">
+                <div class="subbox-h">
+                  <div class="st">Visual Lightbar</div>
+                  <label class="check-lbl" style="font-size:11px">
+                    <input id="toggle-guides" type="checkbox" checked>
+                    Scale guides
+                  </label>
+                </div>
+
+                <div class="field">
+                  <span class="field-lbl">Motion Path</span>
+                  <div id="path-grid" class="opt-grid cols-4"></div>
+                </div>
+
+                <div class="pair">
+                  <div class="field">
+                    <span class="field-lbl">Orb Size</span>
+                    <div id="size-grid" class="opt-grid cols-3"></div>
+                  </div>
+                  <div class="field">
+                    <span class="field-lbl">Motion Trail</span>
+                    <div id="trail-grid" class="opt-grid cols-3"></div>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <span class="field-lbl">Orb Color</span>
+                  <div id="color-swatches" class="swatches"></div>
+                </div>
+              </div>
+
+              <!-- Session pacing -->
+              <div class="subbox">
+                <div class="subbox-h">
+                  <div class="st">Pacing &amp; Envelope</div>
+                  <label class="check-lbl" style="font-size:11px">
+                    <input id="set-chime" type="checkbox" checked>
+                    Set chime
+                  </label>
+                </div>
+
+                <div class="field">
+                  <span class="field-lbl">Session Mode</span>
+                  <div id="mode-grid" class="opt-grid cols-2"></div>
+                </div>
+
+                <div class="pair" id="sets-controls">
+                  <div class="field">
+                    <div class="field-top">
+                      <label for="passes-slider" class="field-lbl">Passes / Set</label>
+                      <span id="passes-val" class="field-val">24</span>
+                    </div>
+                    <input id="passes-slider" type="range" min="12" max="60" step="2" value="24">
+                  </div>
+                  <div class="field">
+                    <div class="field-top">
+                      <label for="rest-slider" class="field-lbl">Rest Pause</label>
+                      <span id="rest-val" class="field-val">15 s</span>
+                    </div>
+                    <input id="rest-slider" type="range" min="5" max="60" step="5" value="15">
+                  </div>
+                </div>
+
+                <div class="field">
+                  <div class="field-top">
+                    <label for="fade-slider" class="field-lbl">Fade In / Out</label>
+                    <span id="fade-val" class="field-val">1.2 s</span>
+                  </div>
+                  <input id="fade-slider" type="range" min="5" max="60" value="12">
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- Theory & Research -->
+        <section class="theory" id="theory" aria-labelledby="theory-heading">
+          <div class="theory-head">
+            <h2 id="theory-heading">Theory, signal path, and what the research says</h2>
+            <span>Evidence &amp; boundaries</span>
+          </div>
+
+          <div class="theory-grid">
+            <div class="theory-block">
+              <h3><span class="num">01</span> Working-memory taxation</h3>
+              <p>The best-supported explanation for why bilateral stimulation reduces emotional intensity is <strong>working-memory taxation</strong> (van den Hout &amp; Engelhard, 2012). Actively tracking a moving left–right stimulus while holding a distressing thought or memory competes for limited visuospatial and executive bandwidth. Because working memory has finite capacity, the recalled image loses vividness and emotional charge during reconsolidation.</p>
+            </div>
+
+            <div class="theory-block">
+              <h3><span class="num">02</span> Eye movements vs. audio alone</h3>
+              <p>Controlled studies and meta-analyses (Lee &amp; Cuijpers, 2013) consistently find that <strong>horizontal eye movements</strong> tax working memory more strongly than auditory clicks or tones alone. Pairing the visual lightbar with stereo panning engages both channels. Slower tempos (<code>0.3–0.5 Hz</code>) are commonly used for grounding and relaxation; brisker pacing (<code>0.8–1.2 Hz</code>, roughly one full pass per second in sets of 24–36 passes) mirrors typical clinical EMDR eye-movement cadence.</p>
+            </div>
+
+            <div class="theory-block">
+              <h3><span class="num">03</span> True stereo &amp; isolated binaural synthesis</h3>
+              <p>Bilateral panning runs through a Web Audio <code>StereoPannerNode</code> phase-locked to the canvas oscillator. The optional binaural layer uses a <code>ChannelMergerNode</code> to send pure isolated sine carriers—<code>fc − Δf/2</code> to the left ear and <code>fc + Δf/2</code> to the right—with zero channel bleed. Over headphones, the perceived beat <code>Δf</code> is generated in the auditory brainstem.</p>
+            </div>
+
+            <div class="theory-block">
+              <h3><span class="num">04</span> What binaural beat studies actually show</h3>
+              <p>Evidence for binaural beats is modest and mixed. A 2019 meta-analysis (Garcia-Argibay et al.) reported small-to-moderate reductions in state anxiety with theta and alpha offsets, while newer EEG work shows cortical "entrainment" is inconsistent and much of the calming effect overlaps with steady ambient soundscapes. Use them as an optional texture rather than a miracle frequency.</p>
+            </div>
+          </div>
+
+          <div class="adm" role="note">
+            <span class="ic" aria-hidden="true">!</span>
+            <span class="t">Clinical boundary</span>
+            <div class="b">
+              <strong>Bilateral audio and a lightbar are not full EMDR therapy.</strong> Clinical EMDR (recommended by WHO, APA, and VA guidelines for PTSD) is a structured eight-phase psychotherapy conducted with a trained clinician; the left–right sensory cue is only one component. This studio is built for self-guided grounding, focus, relaxation, and lightbar practice—if you are working through severe trauma, work with a licensed EMDR therapist rather than solo.
+            </div>
+          </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="foot">
+          <div class="keys">
+            <span><kbd>Space</kbd> play/pause</span>
+            <span><kbd>↑</kbd> <kbd>↓</kbd> speed</span>
+            <span><kbd>M</kbd> mute</span>
+            <span><kbd>F</kbd> focus</span>
+            <span><kbd>P</kbd> paper/graphite</span>
+          </div>
+          <div>100% local Web Audio · zero telemetry · offline-capable</div>
+        </footer>
+
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Focused Visual Guide Overlay -->
+<div id="focus-overlay" class="focus-overlay hidden" role="dialog" aria-modal="true" aria-label="Focused Visual Guide">
+  <div id="focus-card" class="focus-card">
+    <div class="focus-bar">
+      <div class="focus-left">
+        <span class="fttl">Lightbar</span>
+        <span id="focus-status">Ready</span>
+        <span id="focus-timer" style="color:var(--bone)">10:00</span>
+      </div>
+      <div class="focus-right">
+        <div class="speed-stepper">
+          <button id="focus-slower-btn" type="button" aria-label="Slower speed" title="Slower (↓)">−</button>
+          <span id="focus-speed-readout">0.42 Hz</span>
+          <button id="focus-faster-btn" type="button" aria-label="Faster speed" title="Faster (↑)">+</button>
+        </div>
+        <button id="focus-pip-btn" type="button" class="btn sm" title="Floating mini lightbar (Picture-in-Picture)">Pop-out</button>
+        <button id="focus-hud-btn" type="button" class="btn sm" title="Dim / show overlay controls (H)">Dim HUD</button>
+        <button id="focus-play-btn" type="button" class="btn sm primary" style="height:28px;padding:0 12px;font-size:11px">Start</button>
+        <button id="focus-close-btn" type="button" class="btn sm">Exit</button>
+      </div>
+    </div>
+    <div class="focus-stage" id="focus-stage">
+      <canvas id="focus-canvas"></canvas>
+    </div>
+    <div class="focus-foot">
+      Keep your head still and follow the orb softly with your eyes. Tap canvas to dim controls.
+      <span class="kbd-hint"> <kbd>Space</kbd> pause · <kbd>↑/↓</kbd> speed · <kbd>H</kbd> HUD · <kbd>Esc</kbd> exit</span>
+    </div>
+  </div>
+</div>
+
+<canvas id="pip-canvas" class="pip-hidden" width="640" height="240" aria-hidden="true"></canvas>
+<video id="pip-video" class="pip-hidden" playsinline webkit-playsinline muted autoplay aria-hidden="true"></video>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="/clock.js?v=1d82d29dc8"></script>
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  /* ── site-wide theme contract (site/DATA.md) ── */
+  const root = document.documentElement, tbtn = $('#theme');
+  function applyTheme(t) {
+    t = t === 'paper' ? 'paper' : 'dark';
+    root.setAttribute('data-theme', t);
+    tbtn.setAttribute('aria-pressed', String(t === 'paper'));
+    const metaTheme = $('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', t === 'paper' ? '#ece7dc' : '#0c0e11');
+    return t;
+  }
+  function setTheme(t) {
+    t = applyTheme(t);
+    try { localStorage.setItem('yr-theme', t); } catch (e) {}
+    dispatchEvent(new CustomEvent('yr-theme', { detail: t }));
+  }
+  applyTheme(root.getAttribute('data-theme'));
+  tbtn.addEventListener('click', () => setTheme(root.getAttribute('data-theme') === 'paper' ? 'dark' : 'paper'));
+  addEventListener('storage', (e) => { if (e.key === 'yr-theme') { applyTheme(e.newValue); redrawAll(); } });
+
+  /* ── live two-homes clock ── */
+  window.yrClock && yrClock.start({
+    clock: $('#clock'), zone: $('#zone'), box: $('.clock'),
+    homes: [{"id":"redwood-city","n":"Redwood City","tz":"America/Los_Angeles"},{"id":"comox","n":"Comox","tz":"America/Vancouver"}], here: 'comox', stays: [{"id":"bangkok","n":"Bangkok","tz":"Asia/Bangkok","from":"2026-11-22","to":"2026-12-07"},{"id":"redwood-city","n":"Redwood City","tz":"America/Los_Angeles","from":"2026-12-08","to":"2026-12-25"},{"id":"bangkok","n":"Bangkok","tz":"Asia/Bangkok","from":"2026-12-26","to":"2027-01-14"},{"id":"china","n":"China","tz":"Asia/Shanghai","from":"2027-01-15","to":"2027-01-22"},{"id":"redwood-city","n":"Redwood City","tz":"America/Los_Angeles","from":"2027-01-23"}]
+  });
+
+  /* ── offline service worker registration ── */
+  const offPill = $('#offline-pill'), offLabel = $('#offline-label');
+  function setOfflineBadge(mode, text) {
+    offPill.className = 'off-pill' + (mode ? ' ' + mode : '');
+    offLabel.textContent = text;
+  }
+  function refreshOnlineState() {
+    if (!navigator.onLine) {
+      setOfflineBadge('offline', 'offline');
+    } else if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+      setOfflineBadge('ready', 'offline ready');
+    }
+  }
+  addEventListener('online', refreshOnlineState);
+  addEventListener('offline', refreshOnlineState);
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloadingForUpdate = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloadingForUpdate) return;
+      if (state.playing) {
+        showToast('New version ready — reload when done');
+      } else {
+        reloadingForUpdate = true;
+        location.reload();
+      }
+    });
+    navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then((reg) => {
+      reg.update().catch(() => {});
+      if (reg.active) setOfflineBadge(navigator.onLine ? 'ready' : 'offline', navigator.onLine ? 'offline ready' : 'offline');
+      else setOfflineBadge('', 'caching…');
+      const track = (sw) => {
+        if (!sw) return;
+        sw.addEventListener('statechange', () => {
+          if (sw.state === 'activated') setOfflineBadge(navigator.onLine ? 'ready' : 'offline', navigator.onLine ? 'offline ready' : 'offline');
+        });
+      };
+      track(reg.installing || reg.waiting);
+      reg.addEventListener('updatefound', () => track(reg.installing));
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && navigator.onLine) reg.update().catch(() => {});
+      });
+    }).catch(() => setOfflineBadge('', 'local'));
+  }
+
+  /* ── toast helper ── */
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+  }
+
+  /* ── configuration tables ── */
+  const VOICES = [
+    { id: 'pad',   label: 'Warm Pad',     desc: 'Harmonic chord' },
+    { id: 'bowl',  label: 'Singing Bowl', desc: 'Resonant chime' },
+    { id: 'ocean', label: 'Ocean Surf',   desc: 'Panning waves' },
+    { id: 'tap',   label: 'Soft Tap',     desc: 'Wooden cue' },
+    { id: 'sine',  label: 'Pure Sine',    desc: 'Root + sub' },
+    { id: 'thump', label: 'Soft Thump',   desc: 'Low pulse' }
+  ];
+
+  const PATTERNS = [
+    { id: 'glide',     label: 'Glide' },
+    { id: 'pulse',     label: 'Pulse' },
+    { id: 'alternate', label: 'Crisp L/R' },
+    { id: 'linear',    label: 'Linear' }
+  ];
+
+  const BINAURAL_BANDS = [
+    { id: 'delta', label: 'Delta · 2.0 Hz', sub: 'Deep rest & sleep', hz: 2.0 },
+    { id: 'theta', label: 'Theta · 5.5 Hz', sub: 'Meditation & drift', hz: 5.5 },
+    { id: 'alpha', label: 'Alpha · 10.0 Hz', sub: 'Relaxed & clear', hz: 10.0 },
+    { id: 'beta',  label: 'Beta · 15.0 Hz', sub: 'Grounded focus', hz: 15.0 }
+  ];
+
+  const AMBIENTS = [
+    { id: 'off',   label: 'Off' },
+    { id: 'rain',  label: 'Rain' },
+    { id: 'brown', label: 'Brown' },
+    { id: 'pink',  label: 'Pink' },
+    { id: 'drone', label: 'Hum' }
+  ];
+
+  const PATHS = [
+    { id: 'horizontal', label: 'Horizontal' },
+    { id: 'diag-up',    label: 'Diag ↗' },
+    { id: 'diag-down',  label: 'Diag ↘' },
+    { id: 'figure8',    label: 'Figure-8' }
+  ];
+
+  const SIZES = [
+    { id: 's', label: 'S', px: 12 },
+    { id: 'm', label: 'M', px: 17 },
+    { id: 'l', label: 'L', px: 24 }
+  ];
+
+  const TRAILS = [
+    { id: 'off',  label: 'Off',  len: 0 },
+    { id: 'soft', label: 'Soft', len: 16 },
+    { id: 'long', label: 'Long', len: 30 }
+  ];
+
+  const ORB_COLORS = [
+    { id: 'signal', label: 'Signal', cssVar: '--signal' },
+    { id: 'bone',   label: 'Bone',   cssVar: '--bone' },
+    { id: 'sage',   label: 'Sage',   cssVar: '--sage' },
+    { id: 'amber',  label: 'Amber',  cssVar: '--amber' },
+    { id: 'ice',    label: 'Ice',    cssVar: '--ice' }
+  ];
+
+  const MODES = [
+    { id: 'timer', label: 'Continuous / Timed' },
+    { id: 'sets',  label: 'EMDR Sets (Pass + Rest)' }
+  ];
+
+  const BUILTIN_PRESETS = [
+    {
+      id: 'warm-drift',
+      label: 'Warm Drift',
+      sub: 'Pad · 0.42 Hz · Theta · Rain',
+      config: {
+        voice: 'pad', pattern: 'glide', speedHz: 0.42, depth: 0.90, bilateralVol: 0.85, pitch: 174, lrSplit: 0.06,
+        binauralEnabled: true, binauralHz: 5.5, binauralVol: 0.30, carrierHz: 174, carrierLink: true,
+        ambient: 'rain', ambientVol: 0.28, visual: true, motionPath: 'horizontal', orbColor: 'signal',
+        sessionMode: 'timer', timerSeconds: 600
+      }
+    },
+    {
+      id: 'classic-emdr',
+      label: 'Clinical EMDR',
+      sub: 'Tap · 0.95 Hz · Sets 24 · Lightbar',
+      config: {
+        voice: 'tap', pattern: 'alternate', speedHz: 0.95, depth: 0.95, bilateralVol: 0.85, pitch: 220, lrSplit: 0.06,
+        binauralEnabled: false, binauralHz: 5.5, binauralVol: 0.20, carrierHz: 200, carrierLink: true,
+        ambient: 'off', ambientVol: 0.0, visual: true, motionPath: 'horizontal', orbColor: 'sage',
+        sessionMode: 'sets', passesPerSet: 24, restSeconds: 15
+      }
+    },
+    {
+      id: 'anxiety-release',
+      label: 'Anxiety Release',
+      sub: 'Ocean · 0.35 Hz · Alpha 10 Hz',
+      config: {
+        voice: 'ocean', pattern: 'glide', speedHz: 0.35, depth: 0.85, bilateralVol: 0.85, pitch: 150, lrSplit: 0.04,
+        binauralEnabled: true, binauralHz: 10.0, binauralVol: 0.28, carrierHz: 160, carrierLink: false,
+        ambient: 'drone', ambientVol: 0.22, visual: true, motionPath: 'horizontal', orbColor: 'ice',
+        sessionMode: 'timer', timerSeconds: 600
+      }
+    },
+    {
+      id: 'deep-rest',
+      label: 'Deep Rest',
+      sub: 'Sine · 0.24 Hz · Delta 2 Hz · Brown',
+      config: {
+        voice: 'sine', pattern: 'pulse', speedHz: 0.24, depth: 0.78, bilateralVol: 0.75, pitch: 136, lrSplit: 0.0,
+        binauralEnabled: true, binauralHz: 2.0, binauralVol: 0.34, carrierHz: 136, carrierLink: true,
+        ambient: 'brown', ambientVol: 0.34, visual: true, motionPath: 'horizontal', orbColor: 'amber',
+        sessionMode: 'timer', timerSeconds: 1200
+      }
+    },
+    {
+      id: 'zen-bowls',
+      label: 'Zen Bowls',
+      sub: 'Bowl · 0.55 Hz · Theta 6 Hz · Rain',
+      config: {
+        voice: 'bowl', pattern: 'alternate', speedHz: 0.55, depth: 0.92, bilateralVol: 0.85, pitch: 256, lrSplit: 0.12,
+        binauralEnabled: true, binauralHz: 6.0, binauralVol: 0.24, carrierHz: 192, carrierLink: false,
+        ambient: 'rain', ambientVol: 0.24, visual: true, motionPath: 'figure8', orbColor: 'amber',
+        sessionMode: 'timer', timerSeconds: 900
+      }
+    },
+    {
+      id: 'focused-flow',
+      label: 'Focused Flow',
+      sub: 'Thump · 0.65 Hz · Beta 14 Hz · Pink',
+      config: {
+        voice: 'thump', pattern: 'alternate', speedHz: 0.65, depth: 0.86, bilateralVol: 0.80, pitch: 120, lrSplit: 0.05,
+        binauralEnabled: true, binauralHz: 14.0, binauralVol: 0.22, carrierHz: 200, carrierLink: false,
+        ambient: 'pink', ambientVol: 0.20, visual: true, motionPath: 'horizontal', orbColor: 'bone',
+        sessionMode: 'timer', timerSeconds: 1500
+      }
+    },
+    {
+      id: 'wake-alert',
+      label: 'Wake & Alert',
+      sub: 'Tap · 1.15 Hz · High Beta 18 Hz',
+      config: {
+        voice: 'tap', pattern: 'alternate', speedHz: 1.15, depth: 0.94, bilateralVol: 0.86, pitch: 330, lrSplit: 0.10,
+        binauralEnabled: true, binauralHz: 18.0, binauralVol: 0.26, carrierHz: 240, carrierLink: false,
+        ambient: 'pink', ambientVol: 0.14, visual: true, motionPath: 'horizontal', orbColor: 'signal',
+        sessionMode: 'timer', timerSeconds: 600
+      }
+    }
+  ];
+
+  const DEFAULT_STATE = {
+    activePreset: 'warm-drift',
+    voice: 'pad',
+    pattern: 'glide',
+    speedHz: 0.42,
+    depth: 0.90,
+    bilateralVol: 0.85,
+    pitch: 174,
+    lrSplit: 0.06,
+    masterVol: 0.72,
+    binauralEnabled: true,
+    binauralHz: 5.5,
+    binauralVol: 0.30,
+    carrierHz: 174,
+    carrierLink: true,
+    ambient: 'rain',
+    ambientVol: 0.28,
+    visual: true,
+    guides: true,
+    motionPath: 'horizontal',
+    orbSize: 'm',
+    trail: 'soft',
+    orbColor: 'signal',
+    sessionMode: 'timer',
+    timerSeconds: 600,
+    passesPerSet: 24,
+    restSeconds: 15,
+    fadeSeconds: 1.2,
+    setChime: true
+  };
+
+  const state = {
+    ...DEFAULT_STATE,
+    playing: false,
+    muted: false,
+    focusMode: false,
+    hudHidden: false,
+    remainingSeconds: DEFAULT_STATE.timerSeconds,
+    // EMDR sets runtime
+    setNumber: 1,
+    passesInSet: 0,
+    inRest: false,
+    restRemaining: 0,
+    // Animation phase
+    phase: 0,
+    lastFrameTime: 0,
+    currentPan: 0,
+    currentX: 0,
+    currentY: 0,
+    lastSide: 0
+  };
+
+  /* ── localStorage persistence + custom presets + URL hash state ── */
+  const STATE_KEY = 'yr-emdr-state';
+  const PRESETS_KEY = 'yr-emdr-presets';
+  const PERSIST_KEYS = Object.keys(DEFAULT_STATE);
+
+  function loadCustomPresets() {
+    try {
+      const raw = localStorage.getItem(PRESETS_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  let customPresets = loadCustomPresets();
+  function saveCustomPresets() {
+    try { localStorage.setItem(PRESETS_KEY, JSON.stringify(customPresets)); } catch (e) {}
+  }
+
+  function snapshotConfig() {
+    const out = {};
+    PERSIST_KEYS.forEach((k) => { out[k] = state[k]; });
+    return out;
+  }
+  function saveState() {
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(snapshotConfig())); } catch (e) {}
+  }
+  function hydrateState() {
+    let loaded = null;
+    try {
+      if (location.hash.startsWith('#cfg=')) {
+        const json = decodeURIComponent(atob(location.hash.slice(5)));
+        loaded = JSON.parse(json);
+      }
+    } catch (e) {}
+    if (!loaded) {
+      try {
+        const raw = localStorage.getItem(STATE_KEY);
+        if (raw) loaded = JSON.parse(raw);
+      } catch (e) {}
+    }
+    if (loaded && typeof loaded === 'object') {
+      PERSIST_KEYS.forEach((k) => {
+        if (loaded[k] === null && k === 'activePreset') {
+          state[k] = null;
+        } else if (loaded[k] !== undefined && typeof loaded[k] === typeof DEFAULT_STATE[k]) {
+          state[k] = loaded[k];
+        }
+      });
+      state.remainingSeconds = state.timerSeconds;
+    }
+  }
+  hydrateState();
+
+  /* ── Screen Wake Lock (prevents mobile sleep during visual tracking) ── */
+  let wakeLock = null;
+  async function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator && !wakeLock) {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      }
+    } catch (e) {}
+  }
+  function releaseWakeLock() {
+    try { if (wakeLock) { wakeLock.release(); wakeLock = null; } } catch (e) {}
+  }
+
+  /* ── Background playback keep-alive (iOS Safari / Android Chrome lock-screen & tab-switch) ── */
+  let bgAudio = null;
+  function createSilentWavUrl() {
+    // 1-second 8kHz mono 16-bit PCM WAV of silence; keeps OS media session active without altering Web Audio stereo output
+    const sampleRate = 8000, numSamples = sampleRate, dataBytes = numSamples * 2;
+    const buf = new ArrayBuffer(44 + dataBytes);
+    const v = new DataView(buf);
+    const str = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+    str(0, 'RIFF'); v.setUint32(4, 36 + dataBytes, true); str(8, 'WAVE');
+    str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * 2, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    str(36, 'data'); v.setUint32(40, dataBytes, true);
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+
+  function ensureBackgroundAudio() {
+    if (!bgAudio) {
+      bgAudio = new Audio(createSilentWavUrl());
+      bgAudio.loop = true;
+      bgAudio.playsInline = true;
+      bgAudio.setAttribute('playsinline', '');
+      bgAudio.setAttribute('webkit-playsinline', '');
+      bgAudio.preload = 'auto';
+      bgAudio.volume = 0.01;
+    }
+    try {
+      if (navigator.audioSession && 'type' in navigator.audioSession) {
+        navigator.audioSession.type = 'playback';
+      }
+    } catch (e) {}
+  }
+
+  function startBackgroundAudio() {
+    ensureBackgroundAudio();
+    try {
+      const p = bgAudio.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+    updateMediaSession('playing');
+  }
+
+  function stopBackgroundAudio() {
+    try { if (bgAudio) bgAudio.pause(); } catch (e) {}
+    updateMediaSession('paused');
+  }
+
+  function updateMediaSession(playbackState) {
+    if (!('mediaSession' in navigator)) return;
+    try {
+      const presetObj = [...BUILTIN_PRESETS, ...customPresets].find((p) => p.id === state.activePreset);
+      const voiceObj = VOICES.find((v) => v.id === state.voice);
+      const subtitle = presetObj ? presetObj.label : `${voiceObj ? voiceObj.label : state.voice} · ${state.speedHz.toFixed(2)} Hz`;
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: 'EMDR Bilateral Studio',
+        artist: subtitle,
+        album: 'yrashk.com/emdr',
+        artwork: [
+          { src: '/favicon.png?v=0233ca45be', sizes: '180x180', type: 'image/png' },
+          { src: '/favicon-32x32.png?v=6fcedaef64', sizes: '32x32', type: 'image/png' }
+        ]
+      });
+      navigator.mediaSession.playbackState = playbackState;
+      navigator.mediaSession.setActionHandler('play', () => { if (!state.playing) startSession(); });
+      navigator.mediaSession.setActionHandler('pause', () => { if (state.playing) stopSession(); });
+      navigator.mediaSession.setActionHandler('stop', () => { if (state.playing) stopSession(); });
+      try { navigator.mediaSession.setActionHandler('enterpictureinpicture', () => { if (state.visual) enterPiP(); }); } catch (e) {}
+    } catch (e) {}
+  }
+
+  /* ── Web Audio Engine ── */
+  let ctx = null;
+  let masterGain = null;
+  let compressor = null;
+  let pinkNoiseBuffer = null;
+  let brownNoiseBuffer = null;
+
+  let bilateralBus = null;
+  let bilateralEnvGain = null;
+  let bilateralLevelGain = null;
+  let bilateralPanner = null;
+  let continuousNodes = [];
+  let continuousPitchRefs = null;
+
+  let binauralLeftOsc = null;
+  let binauralRightOsc = null;
+  let binauralGain = null;
+
+  let ambientSource = null;
+  let ambientFilter = null;
+  let ambientGain = null;
+  let ambientExtraNodes = [];
+
+  let rafId = null;
+  let timerInterval = null;
+  let schedulerInterval = null;
+  let fadeOutStarted = false;
+
+  // Audio-clock phase anchor & lookahead scheduler state (immune to background rAF throttling)
+  let phaseAnchorTime = 0;
+  let phaseAnchorValue = 0;
+  let scheduledUntil = 0;
+  let nextHalfCycle = 0;
+  let scheduledPassesInSet = 0;
+  let pendingRestTimeout = null;
+  let timerEndEpoch = 0;
+  let restEndEpoch = 0;
+
+  const isDiscreteVoice = () => state.voice === 'tap' || state.voice === 'bowl' || state.voice === 'thump';
+
+  function createNoiseBuffer(audioCtx, type) {
+    const sampleRate = audioCtx.sampleRate;
+    const length = sampleRate * 6;
+    const buffer = audioCtx.createBuffer(2, length, sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buffer.getChannelData(ch);
+      if (type === 'pink') {
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (let i = 0; i < length; i++) {
+          const w = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + w * 0.0555179;
+          b1 = 0.99332 * b1 + w * 0.0750759;
+          b2 = 0.96900 * b2 + w * 0.1538520;
+          b3 = 0.86650 * b3 + w * 0.3104856;
+          b4 = 0.55000 * b4 + w * 0.5329522;
+          b5 = -0.7616 * b5 - w * 0.0168980;
+          data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.045;
+          b6 = w * 0.115926;
+        }
+      } else {
+        let last = 0;
+        for (let i = 0; i < length; i++) {
+          const w = Math.random() * 2 - 1;
+          last = (last + 0.02 * w) / 1.02;
+          data[i] = last * 1.8;
+        }
+      }
+      const fadeSamples = Math.floor(sampleRate * 0.2);
+      for (let i = 0; i < fadeSamples; i++) {
+        const t = i / fadeSamples;
+        const endIdx = length - fadeSamples + i;
+        data[i] = data[i] * t + data[endIdx] * (1 - t);
+      }
+    }
+    return buffer;
+  }
+
+  function ensureAudioContext() {
+    ensureBackgroundAudio();
+    if (!ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      ctx = new AudioCtx();
+      ctx.onstatechange = () => {
+        if (state.playing && ctx && (ctx.state === 'suspended' || ctx.state === 'interrupted')) {
+          ctx.resume().catch(() => {});
+        }
+      };
+      compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.value = -14;
+      compressor.knee.value = 18;
+      compressor.ratio.value = 4;
+      compressor.attack.value = 0.01;
+      compressor.release.value = 0.25;
+
+      masterGain = ctx.createGain();
+      masterGain.gain.value = 0.0001;
+
+      compressor.connect(masterGain);
+      masterGain.connect(ctx.destination);
+
+      pinkNoiseBuffer = createNoiseBuffer(ctx, 'pink');
+      brownNoiseBuffer = createNoiseBuffer(ctx, 'brown');
+    }
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+      ctx.resume().catch(() => {});
+    }
+  }
+
+  function stopContinuousVoice() {
+    const old = continuousNodes;
+    continuousNodes = [];
+    continuousPitchRefs = null;
+    old.forEach((n) => {
+      try { if (n.stop) n.stop(); } catch (e) {}
+      try { n.disconnect(); } catch (e) {}
+    });
+  }
+
+  function buildBilateralVoice() {
+    if (!ctx) return;
+    stopContinuousVoice();
+
+    if (!bilateralPanner) {
+      bilateralBus = ctx.createGain();
+      bilateralEnvGain = ctx.createGain();
+      bilateralEnvGain.gain.value = 1.0;
+      bilateralLevelGain = ctx.createGain();
+      bilateralLevelGain.gain.value = state.bilateralVol;
+      bilateralPanner = ctx.createStereoPanner();
+
+      bilateralBus.connect(bilateralEnvGain);
+      bilateralEnvGain.connect(bilateralLevelGain);
+      bilateralLevelGain.connect(bilateralPanner);
+      bilateralPanner.connect(compressor);
+    }
+
+    const now = ctx.currentTime;
+    bilateralLevelGain.gain.setTargetAtTime(state.bilateralVol, now, 0.04);
+
+    if (isDiscreteVoice()) {
+      bilateralEnvGain.gain.setTargetAtTime(1.0, now, 0.04);
+      return;
+    }
+
+    const voiceFade = ctx.createGain();
+    voiceFade.gain.setValueAtTime(0.0001, now);
+    voiceFade.gain.linearRampToValueAtTime(1.0, now + 0.18);
+    voiceFade.connect(bilateralBus);
+    continuousNodes.push(voiceFade);
+
+    if (state.voice === 'pad') {
+      const ratios = [1, 1.498, 2.0, 2.245];
+      const detunes = [-4, 3, -2, 5];
+      const amps = [0.22, 0.14, 0.09, 0.05];
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = Math.min(1800, state.pitch * 4.2);
+      filter.Q.value = 0.75;
+      filter.connect(voiceFade);
+
+      const lfo = ctx.createOscillator();
+      lfo.type = 'sine';
+      lfo.frequency.value = 0.09;
+      const lfoGain = ctx.createGain();
+      lfoGain.gain.value = Math.min(260, state.pitch * 0.9);
+      lfo.connect(lfoGain);
+      lfoGain.connect(filter.frequency);
+      lfo.start(now);
+
+      continuousNodes.push(filter, lfo, lfoGain);
+      const oscs = [];
+      ratios.forEach((ratio, idx) => {
+        const osc = ctx.createOscillator();
+        osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+        osc.frequency.value = state.pitch * ratio;
+        osc.detune.value = detunes[idx];
+        const g = ctx.createGain();
+        g.gain.value = amps[idx];
+        osc.connect(g);
+        g.connect(filter);
+        osc.start(now);
+        oscs.push({ osc, ratio });
+        continuousNodes.push(osc, g);
+      });
+      continuousPitchRefs = { type: 'pad', oscs, filter };
+    } else if (state.voice === 'ocean') {
+      const src = ctx.createBufferSource();
+      src.buffer = brownNoiseBuffer;
+      src.loop = true;
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 220 + (state.pitch - 80) * 2.0;
+      lp.Q.value = 1.2;
+
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 60;
+
+      const g = ctx.createGain();
+      g.gain.value = 0.78;
+
+      src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(voiceFade);
+      src.start(now);
+      continuousNodes.push(src, hp, lp, g);
+      continuousPitchRefs = { type: 'ocean', filter: lp };
+    } else if (state.voice === 'sine') {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = state.pitch;
+      const sub = ctx.createOscillator();
+      sub.type = 'sine';
+      sub.frequency.value = state.pitch * 0.5;
+      const g1 = ctx.createGain(); g1.gain.value = 0.28;
+      const g2 = ctx.createGain(); g2.gain.value = 0.12;
+      osc.connect(g1); sub.connect(g2);
+      g1.connect(voiceFade); g2.connect(voiceFade);
+      osc.start(now); sub.start(now);
+      continuousNodes.push(osc, sub, g1, g2);
+      continuousPitchRefs = { type: 'sine', oscs: [{ osc, ratio: 1 }, { osc: sub, ratio: 0.5 }] };
+    }
+  }
+
+  function updateBilateralPitch() {
+    if (!ctx || !continuousPitchRefs) return;
+    const now = ctx.currentTime;
+    if (continuousPitchRefs.type === 'pad') {
+      continuousPitchRefs.oscs.forEach(({ osc, ratio }) => {
+        osc.frequency.setTargetAtTime(state.pitch * ratio, now, 0.05);
+      });
+      continuousPitchRefs.filter.frequency.setTargetAtTime(Math.min(1800, state.pitch * 4.2), now, 0.06);
+    } else if (continuousPitchRefs.type === 'ocean') {
+      continuousPitchRefs.filter.frequency.setTargetAtTime(220 + (state.pitch - 80) * 2.0, now, 0.06);
+    } else if (continuousPitchRefs.type === 'sine') {
+      continuousPitchRefs.oscs.forEach(({ osc, ratio }) => {
+        osc.frequency.setTargetAtTime(state.pitch * ratio, now, 0.05);
+      });
+    }
+  }
+
+  function updateBilateralLevel() {
+    if (ctx && bilateralLevelGain) {
+      bilateralLevelGain.gain.setTargetAtTime(state.bilateralVol, ctx.currentTime, 0.04);
+    }
+  }
+
+  function triggerDiscreteCue(side, when) {
+    if (!ctx || !state.playing || state.inRest || state.bilateralVol <= 0.005) return;
+    const now = Math.max(ctx.currentTime, when != null ? when : ctx.currentTime);
+    const pan = side * state.depth;
+    const vol = state.bilateralVol;
+
+    const panner = ctx.createStereoPanner();
+    panner.pan.setValueAtTime(pan, now);
+    panner.connect(compressor);
+
+    const sideMult = side < 0 ? 1.0 : (1.0 + state.lrSplit);
+
+    if (state.voice === 'tap') {
+      const baseFreq = state.pitch * sideMult;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(baseFreq * 1.35, now);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq, now + 0.045);
+
+      const body = ctx.createOscillator();
+      body.type = 'triangle';
+      body.frequency.setValueAtTime(baseFreq * 2.0, now);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(920, now);
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(0.42 * vol, now + 0.012);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+
+      const bodyGain = ctx.createGain();
+      bodyGain.gain.value = 0.15;
+
+      osc.connect(filter); body.connect(bodyGain); bodyGain.connect(filter);
+      filter.connect(env); env.connect(panner);
+      osc.onended = () => { try { panner.disconnect(); } catch (e) {} };
+      osc.start(now); body.start(now);
+      osc.stop(now + 0.30); body.stop(now + 0.30);
+    } else if (state.voice === 'bowl') {
+      const fund = state.pitch * sideMult;
+      const partials = [
+        { r: 1.0, a: 0.24, d: 1.6 },
+        { r: 2.756, a: 0.07, d: 0.9 },
+        { r: 5.404, a: 0.02, d: 0.5 }
+      ];
+      const maxDur = Math.min(2.2, Math.max(0.6, 0.9 / state.speedHz));
+      let longestOsc = null, longestDur = 0;
+      partials.forEach((p) => {
+        const dur = Math.min(p.d, maxDur);
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(fund * p.r, now);
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(p.a * vol, now + 0.035);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(env); env.connect(panner);
+        osc.start(now);
+        osc.stop(now + dur + 0.06);
+        if (dur >= longestDur) { longestDur = dur; longestOsc = osc; }
+      });
+      if (longestOsc) longestOsc.onended = () => { try { panner.disconnect(); } catch (e) {} };
+    } else if (state.voice === 'thump') {
+      const fund = Math.max(58, Math.min(180, state.pitch * 0.55)) * sideMult;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(fund * 1.45, now);
+      osc.frequency.exponentialRampToValueAtTime(fund * 0.72, now + 0.14);
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(260, now);
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(0.55 * vol, now + 0.014);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+
+      osc.connect(lp); lp.connect(env); env.connect(panner);
+      osc.onended = () => { try { panner.disconnect(); } catch (e) {} };
+      osc.start(now); osc.stop(now + 0.28);
+    }
+  }
+
+  function playSetChime() {
+    if (!ctx || !state.setChime) return;
+    const now = ctx.currentTime;
+    [392, 523.25].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.12);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now + i * 0.12);
+      env.gain.linearRampToValueAtTime(0.14, now + i * 0.12 + 0.03);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.12 + 0.9);
+      osc.connect(env); env.connect(compressor);
+      osc.start(now + i * 0.12);
+      osc.stop(now + i * 0.12 + 0.95);
+    });
+  }
+
+  function effectiveCarrier() {
+    return state.carrierLink ? Math.max(100, Math.min(400, state.pitch)) : state.carrierHz;
+  }
+
+  function buildBinauralLayer() {
+    if (!ctx) return;
+    stopBinauralLayer();
+    if (!state.binauralEnabled) return;
+
+    const now = ctx.currentTime;
+    const merger = ctx.createChannelMerger(2);
+    binauralGain = ctx.createGain();
+    binauralGain.gain.setValueAtTime(0.0001, now);
+    binauralGain.gain.linearRampToValueAtTime(Math.max(0.0001, state.binauralVol * 0.22), now + 0.2);
+
+    const fc = effectiveCarrier();
+    const half = state.binauralHz / 2;
+
+    binauralLeftOsc = ctx.createOscillator();
+    binauralLeftOsc.type = 'sine';
+    binauralLeftOsc.frequency.setValueAtTime(Math.max(40, fc - half), now);
+
+    binauralRightOsc = ctx.createOscillator();
+    binauralRightOsc.type = 'sine';
+    binauralRightOsc.frequency.setValueAtTime(fc + half, now);
+
+    binauralLeftOsc.connect(merger, 0, 0);
+    binauralRightOsc.connect(merger, 0, 1);
+    merger.connect(binauralGain);
+    binauralGain.connect(compressor);
+
+    binauralLeftOsc.start(now);
+    binauralRightOsc.start(now);
+  }
+
+  function stopBinauralLayer() {
+    const left = binauralLeftOsc, right = binauralRightOsc, gain = binauralGain;
+    binauralLeftOsc = null; binauralRightOsc = null; binauralGain = null;
+    if (!left && !right && !gain) return;
+    const cleanup = () => {
+      [left, right].forEach((o) => { if (o) { try { o.stop(); } catch (e) {} try { o.disconnect(); } catch (e) {} } });
+      if (gain) try { gain.disconnect(); } catch (e) {}
+    };
+    if (ctx && gain) {
+      const now = ctx.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), now);
+      gain.gain.linearRampToValueAtTime(0.0001, now + 0.08);
+      setTimeout(cleanup, 110);
+    } else cleanup();
+  }
+
+  function updateBinauralParams() {
+    updateCarrierReadout();
+    if (!ctx || !state.playing) return;
+    if (!state.binauralEnabled) { stopBinauralLayer(); return; }
+    if (!binauralLeftOsc) { buildBinauralLayer(); return; }
+    const now = ctx.currentTime;
+    const fc = effectiveCarrier();
+    const half = state.binauralHz / 2;
+    binauralLeftOsc.frequency.setTargetAtTime(Math.max(40, fc - half), now, 0.08);
+    binauralRightOsc.frequency.setTargetAtTime(fc + half, now, 0.08);
+    if (binauralGain) binauralGain.gain.setTargetAtTime(state.binauralVol * 0.22, now, 0.06);
+  }
+
+  function buildAmbientLayer() {
+    if (!ctx) return;
+    stopAmbientLayer();
+    if (state.ambient === 'off') return;
+
+    const now = ctx.currentTime;
+    ambientGain = ctx.createGain();
+    ambientGain.gain.setValueAtTime(0.0001, now);
+    ambientGain.gain.linearRampToValueAtTime(Math.max(0.0001, state.ambientVol * 0.45), now + 0.22);
+    ambientGain.connect(compressor);
+
+    if (state.ambient === 'rain') {
+      ambientSource = ctx.createBufferSource();
+      ambientSource.buffer = pinkNoiseBuffer;
+      ambientSource.loop = true;
+      ambientFilter = ctx.createBiquadFilter();
+      ambientFilter.type = 'bandpass';
+      ambientFilter.frequency.value = 1100;
+      ambientFilter.Q.value = 0.45;
+      ambientSource.connect(ambientFilter);
+      ambientFilter.connect(ambientGain);
+      ambientSource.start(now);
+    } else if (state.ambient === 'brown') {
+      ambientSource = ctx.createBufferSource();
+      ambientSource.buffer = brownNoiseBuffer;
+      ambientSource.loop = true;
+      ambientFilter = ctx.createBiquadFilter();
+      ambientFilter.type = 'lowpass';
+      ambientFilter.frequency.value = 380;
+      ambientSource.connect(ambientFilter);
+      ambientFilter.connect(ambientGain);
+      ambientSource.start(now);
+    } else if (state.ambient === 'pink') {
+      ambientSource = ctx.createBufferSource();
+      ambientSource.buffer = pinkNoiseBuffer;
+      ambientSource.loop = true;
+      ambientFilter = ctx.createBiquadFilter();
+      ambientFilter.type = 'lowpass';
+      ambientFilter.frequency.value = 2600;
+      ambientSource.connect(ambientFilter);
+      ambientFilter.connect(ambientGain);
+      ambientSource.start(now);
+    } else if (state.ambient === 'drone') {
+      const freqs = [136.1, 204.15, 272.2];
+      ambientFilter = ctx.createBiquadFilter();
+      ambientFilter.type = 'lowpass';
+      ambientFilter.frequency.value = 520;
+      ambientFilter.connect(ambientGain);
+      freqs.forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.value = f;
+        const g = ctx.createGain();
+        g.gain.value = idx === 0 ? 0.26 : idx === 1 ? 0.14 : 0.08;
+        osc.connect(g); g.connect(ambientFilter);
+        osc.start(now);
+        ambientExtraNodes.push(osc, g);
+      });
+    }
+  }
+
+  function stopAmbientLayer() {
+    const src = ambientSource, extra = ambientExtraNodes, filter = ambientFilter, gain = ambientGain;
+    ambientSource = null; ambientExtraNodes = []; ambientFilter = null; ambientGain = null;
+    const cleanup = () => {
+      if (src) { try { src.stop(); } catch (e) {} try { src.disconnect(); } catch (e) {} }
+      extra.forEach((n) => { try { if (n.stop) n.stop(); } catch (e) {} try { n.disconnect(); } catch (e) {} });
+      if (filter) try { filter.disconnect(); } catch (e) {}
+      if (gain) try { gain.disconnect(); } catch (e) {}
+    };
+    if (ctx && gain) {
+      const now = ctx.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), now);
+      gain.gain.linearRampToValueAtTime(0.0001, now + 0.08);
+      setTimeout(cleanup, 110);
+    } else cleanup();
+  }
+
+  function updateAmbientLevel() {
+    if (ctx && ambientGain) {
+      ambientGain.gain.setTargetAtTime(state.ambientVol * 0.45, ctx.currentTime, 0.06);
+    }
+  }
+
+  function updateMasterVolume(timeConst = 0.08) {
+    if (!ctx || !masterGain) return;
+    const target = (!state.playing || state.muted) ? 0.0001 : Math.max(0.0001, state.masterVol);
+    masterGain.gain.setTargetAtTime(target, ctx.currentTime, timeConst);
+  }
+
+  function playStereoTest() {
+    ensureAudioContext();
+    const now = ctx.currentTime;
+    const notes = [
+      { pan: -0.95, freq: 330, delay: 0.0, label: 'Testing: Left Ear' },
+      { pan: 0.95,  freq: 392, delay: 0.55, label: 'Testing: Right Ear' }
+    ];
+    notes.forEach((n) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(n.freq, now + n.delay);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now + n.delay);
+      env.gain.linearRampToValueAtTime(0.24, now + n.delay + 0.04);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + n.delay + 0.42);
+      const panner = ctx.createStereoPanner();
+      panner.pan.setValueAtTime(n.pan, now + n.delay);
+      osc.connect(env); env.connect(panner); panner.connect(ctx.destination);
+      osc.start(now + n.delay);
+      osc.stop(now + n.delay + 0.46);
+      setTimeout(() => { $('#status-text').textContent = n.label; }, n.delay * 1000);
+    });
+    setTimeout(updateTransportUI, 1150);
+  }
+
+  /* ── Audio-Clock Phase & 1.5s Lookahead Scheduler (runs seamlessly when screen is locked) ── */
+  function triangleWave(phase) {
+    return (2 / Math.PI) * Math.asin(Math.sin(phase));
+  }
+
+  function phaseAt(audioTime) {
+    return phaseAnchorValue + (audioTime - phaseAnchorTime) * state.speedHz * Math.PI * 2;
+  }
+
+  function waveAt(phase) {
+    return state.pattern === 'linear' ? triangleWave(phase) : Math.sin(phase);
+  }
+
+  function anchorPhase(resetPhaseTo) {
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    if (resetPhaseTo != null) {
+      phaseAnchorValue = resetPhaseTo;
+    } else {
+      phaseAnchorValue = phaseAt(now);
+    }
+    phaseAnchorTime = now;
+    state.phase = phaseAnchorValue;
+  }
+
+  function resetAudioSchedule(keepPhase = true) {
+    if (!ctx || !state.playing) return;
+    const now = ctx.currentTime;
+    anchorPhase(keepPhase ? null : 0);
+    scheduledUntil = now;
+    nextHalfCycle = Math.floor(phaseAnchorValue / Math.PI) + 1;
+    if (pendingRestTimeout) { clearTimeout(pendingRestTimeout); pendingRestTimeout = null; }
+    if (bilateralPanner && bilateralEnvGain) {
+      bilateralPanner.pan.cancelScheduledValues(now);
+      bilateralPanner.pan.setValueAtTime(bilateralPanner.pan.value, now);
+      bilateralEnvGain.gain.cancelScheduledValues(now);
+      bilateralEnvGain.gain.setValueAtTime(Math.max(0.0001, bilateralEnvGain.gain.value), now);
+    }
+    scheduleAudioAhead();
+  }
+
+  function scheduleAudioAhead() {
+    if (!ctx || !state.playing || state.inRest) return;
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+      ctx.resume().catch(() => {});
+    }
+    const now = ctx.currentTime;
+    const horizon = now + 1.5; // 1.5s lookahead survives 1 Hz background timer throttling
+
+    // 1. Schedule exact half-cycle crossings for discrete voices & EMDR Sets pass counting
+    const rate = state.speedHz * Math.PI * 2;
+    let stopSchedulingAt = horizon;
+    while (rate > 0) {
+      const crossingPhase = nextHalfCycle * Math.PI;
+      const crossingTime = phaseAnchorTime + (crossingPhase - phaseAnchorValue) / rate;
+      if (crossingTime > horizon) break;
+      const side = (nextHalfCycle % 2 === 0) ? 1 : -1;
+      nextHalfCycle += 1;
+
+      if (crossingTime >= now - 0.02) {
+        if (state.sessionMode === 'sets') {
+          scheduledPassesInSet += 1;
+          const passNum = scheduledPassesInSet;
+          const delayMs = Math.max(0, (crossingTime - now) * 1000);
+          if (passNum >= state.passesPerSet) {
+            stopSchedulingAt = Math.min(stopSchedulingAt, crossingTime);
+            if (!pendingRestTimeout) {
+              pendingRestTimeout = setTimeout(() => {
+                pendingRestTimeout = null;
+                if (state.playing && !state.inRest) {
+                  state.passesInSet = state.passesPerSet;
+                  enterRestPhase();
+                }
+              }, delayMs);
+            }
+            break;
+          } else {
+            setTimeout(() => {
+              if (state.playing && !state.inRest && state.sessionMode === 'sets') {
+                state.passesInSet = Math.min(state.passesPerSet, Math.max(state.passesInSet, passNum));
+                updateTimerDisplay();
+              }
+            }, delayMs);
+          }
+        }
+        if (isDiscreteVoice()) {
+          triggerDiscreteCue(side, crossingTime);
+        }
+      }
+    }
+
+    // 2. Schedule continuous voice pan & envelope automation in 40ms steps
+    if (!isDiscreteVoice() && bilateralPanner && bilateralEnvGain) {
+      const step = 0.04;
+      let t = Math.max(scheduledUntil, now);
+      if (t === now) {
+        const w0 = waveAt(phaseAt(now));
+        const p0 = (state.pattern === 'alternate' ? (w0 >= 0 ? 1 : -1) : w0) * state.depth;
+        bilateralPanner.pan.setValueAtTime(p0, now);
+      }
+      while (t < stopSchedulingAt) {
+        t = Math.min(t + step, stopSchedulingAt);
+        const rawWave = waveAt(phaseAt(t));
+        if (state.pattern === 'glide' || state.pattern === 'linear') {
+          bilateralPanner.pan.linearRampToValueAtTime(rawWave * state.depth, t);
+          bilateralEnvGain.gain.linearRampToValueAtTime(0.95, t);
+        } else if (state.pattern === 'pulse') {
+          bilateralPanner.pan.linearRampToValueAtTime(rawWave * state.depth, t);
+          const swell = 0.25 + 0.75 * Math.pow(Math.abs(rawWave), 1.4);
+          bilateralEnvGain.gain.linearRampToValueAtTime(swell, t);
+        } else {
+          const steppedPan = (rawWave >= 0 ? 1 : -1) * state.depth;
+          const env = 0.12 + 0.88 * Math.pow(Math.abs(rawWave), 0.75);
+          bilateralPanner.pan.linearRampToValueAtTime(steppedPan, t);
+          bilateralEnvGain.gain.linearRampToValueAtTime(env, t);
+        }
+      }
+      scheduledUntil = stopSchedulingAt;
+    } else {
+      scheduledUntil = stopSchedulingAt;
+    }
+  }
+
+  function startScheduler() {
+    stopScheduler();
+    schedulerInterval = setInterval(scheduleAudioAhead, 150);
+  }
+
+  function stopScheduler() {
+    if (schedulerInterval) { clearInterval(schedulerInterval); schedulerInterval = null; }
+    if (pendingRestTimeout) { clearTimeout(pendingRestTimeout); pendingRestTimeout = null; }
+  }
+
+  /* ── Session Start / Stop & Pacing ── */
+  function startSession() {
+    ensureAudioContext();
+    startBackgroundAudio();
+    if (state.sessionMode === 'timer' && state.timerSeconds > 0 && state.remainingSeconds <= 0) {
+      state.remainingSeconds = state.timerSeconds;
+    }
+    fadeOutStarted = false;
+    state.playing = true;
+    state.inRest = false;
+    state.passesInSet = 0;
+    scheduledPassesInSet = 0;
+    state.lastFrameTime = performance.now();
+    state.lastSide = 0;
+
+    buildBilateralVoice();
+    buildBinauralLayer();
+    buildAmbientLayer();
+
+    const now = ctx.currentTime;
+    masterGain.gain.cancelScheduledValues(now);
+    masterGain.gain.setValueAtTime(Math.max(0.0001, masterGain.gain.value), now);
+    const targetVol = state.muted ? 0.0001 : Math.max(0.0001, state.masterVol);
+    masterGain.gain.linearRampToValueAtTime(targetVol, now + state.fadeSeconds);
+
+    resetAudioSchedule(false);
+    startScheduler();
+    if (state.visual) ensurePiPStream();
+    requestWakeLock();
+    startTimer();
+    updateTransportUI();
+    if (!rafId) rafId = requestAnimationFrame(tick);
+  }
+
+  function stopSession(smoothSeconds = state.fadeSeconds) {
+    if (!state.playing) return;
+    state.playing = false;
+    state.inRest = false;
+    stopScheduler();
+    stopTimer();
+    releaseWakeLock();
+    updateTransportUI();
+
+    if (ctx && masterGain) {
+      const now = ctx.currentTime;
+      if (bilateralPanner) {
+        bilateralPanner.pan.cancelScheduledValues(now);
+        bilateralPanner.pan.setValueAtTime(bilateralPanner.pan.value, now);
+      }
+      if (bilateralEnvGain) {
+        bilateralEnvGain.gain.cancelScheduledValues(now);
+        bilateralEnvGain.gain.setValueAtTime(Math.max(0.0001, bilateralEnvGain.gain.value), now);
+      }
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.setValueAtTime(Math.max(0.0001, masterGain.gain.value), now);
+      masterGain.gain.linearRampToValueAtTime(0.0001, now + smoothSeconds);
+      setTimeout(() => {
+        if (!state.playing) {
+          stopContinuousVoice();
+          stopBinauralLayer();
+          stopAmbientLayer();
+          stopBackgroundAudio();
+          if (!pipActive) { stopPiPRenderLoop(); try { if (pipVideo) pipVideo.pause(); } catch (e) {} }
+        }
+      }, (smoothSeconds + 0.15) * 1000);
+    } else {
+      stopBackgroundAudio();
+      if (!pipActive) { stopPiPRenderLoop(); try { if (pipVideo) pipVideo.pause(); } catch (e) {} }
+    }
+  }
+
+  function enterRestPhase() {
+    state.inRest = true;
+    state.restRemaining = state.restSeconds;
+    restEndEpoch = Date.now() + state.restSeconds * 1000;
+    playSetChime();
+    if (ctx && bilateralEnvGain) {
+      const now = ctx.currentTime;
+      bilateralEnvGain.gain.cancelScheduledValues(now);
+      bilateralEnvGain.gain.setValueAtTime(Math.max(0.0001, bilateralEnvGain.gain.value), now);
+      bilateralEnvGain.gain.linearRampToValueAtTime(0.0001, now + 0.35);
+    }
+    updateTransportUI();
+    updateTimerDisplay();
+  }
+
+  function exitRestPhase() {
+    state.inRest = false;
+    state.setNumber += 1;
+    state.passesInSet = 0;
+    scheduledPassesInSet = 0;
+    state.lastSide = 0;
+    if (ctx && bilateralEnvGain) {
+      const now = ctx.currentTime;
+      bilateralEnvGain.gain.cancelScheduledValues(now);
+      bilateralEnvGain.gain.setValueAtTime(Math.max(0.0001, bilateralEnvGain.gain.value), now);
+      bilateralEnvGain.gain.linearRampToValueAtTime(1.0, now + 0.35);
+    }
+    resetAudioSchedule(false);
+    updateTransportUI();
+    updateTimerDisplay();
+  }
+
+  function startTimer() {
+    stopTimer();
+    if (state.sessionMode === 'timer' && state.timerSeconds > 0) {
+      timerEndEpoch = Date.now() + state.remainingSeconds * 1000;
+    }
+    timerInterval = setInterval(() => {
+      if (!state.playing) return;
+      if (state.sessionMode === 'sets') {
+        if (state.inRest) {
+          state.restRemaining = Math.max(0, Math.ceil((restEndEpoch - Date.now()) / 1000));
+          updateTimerDisplay();
+          updateTransportUI();
+          if (state.restRemaining === 0) exitRestPhase();
+        }
+        return;
+      }
+      if (state.timerSeconds <= 0) return;
+      state.remainingSeconds = Math.max(0, Math.ceil((timerEndEpoch - Date.now()) / 1000));
+      updateTimerDisplay();
+
+      const fadeWin = Math.min(6, Math.max(2, Math.round(state.fadeSeconds * 2)));
+      if (state.remainingSeconds <= fadeWin && state.remainingSeconds > 0 && !fadeOutStarted) {
+        fadeOutStarted = true;
+        if (ctx && masterGain) {
+          const now = ctx.currentTime;
+          masterGain.gain.cancelScheduledValues(now);
+          masterGain.gain.setValueAtTime(Math.max(0.0001, masterGain.gain.value), now);
+          masterGain.gain.linearRampToValueAtTime(0.0001, now + state.remainingSeconds);
+        }
+        $('#status-text').textContent = 'Fading out…';
+      }
+      if (state.remainingSeconds === 0) {
+        stopSession(0.2);
+        $('#status-text').textContent = 'Session complete';
+      }
+    }, 500);
+  }
+
+  function stopTimer() {
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  }
+
+  function formatTime(sec) {
+    if (state.sessionMode === 'sets') {
+      if (state.inRest) return `Rest ${state.restRemaining}s`;
+      return `Set ${state.setNumber} · ${state.passesInSet}/${state.passesPerSet}`;
+    }
+    if (state.timerSeconds === 0) return '∞';
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function updateTimerDisplay() {
+    const text = formatTime(state.remainingSeconds);
+    $('#timer-display').textContent = text;
+    $('#focus-timer').textContent = text;
+  }
+
+  /* ── Visual Animation Loop (phase-locked directly to Web Audio clock) ── */
+  const trailPoints = [];
+  const barCells = $$('#bar-meter i');
+  const barPan = $('#bar-pan');
+
+  function tick() {
+    if (state.playing && !state.inRest && ctx) {
+      state.phase = phaseAt(ctx.currentTime);
+      const rawWave = waveAt(state.phase);
+      state.currentPan = rawWave * state.depth;
+      state.currentX = rawWave * state.depth;
+      if (state.motionPath === 'diag-up') state.currentY = -rawWave * 0.62;
+      else if (state.motionPath === 'diag-down') state.currentY = rawWave * 0.62;
+      else if (state.motionPath === 'figure8') state.currentY = Math.sin(state.phase * 2) * 0.56;
+      else state.currentY = 0;
+    } else {
+      state.currentPan *= 0.88;
+      state.currentX *= 0.88;
+      state.currentY *= 0.88;
+      if (Math.abs(state.currentPan) < 0.002) {
+        state.currentPan = 0; state.currentX = 0; state.currentY = 0;
+      }
+    }
+
+    updatePanIndicators(state.currentPan);
+
+    if (state.focusMode) {
+      drawCanvas($('#focus-canvas'));
+    } else if (state.visual) {
+      drawCanvas($('#stage-canvas'));
+    }
+
+    if (state.playing || Math.abs(state.currentPan) > 0.002 || state.focusMode) {
+      rafId = requestAnimationFrame(tick);
+    } else {
+      rafId = null;
+    }
+  }
+
+  function updatePanIndicators(pan) {
+    const badgeL = $('#badge-l'), badgeR = $('#badge-r'), readout = $('#pan-readout');
+    const lInt = Math.max(0.35, Math.min(1, 0.5 - pan * 0.65));
+    const rInt = Math.max(0.35, Math.min(1, 0.5 + pan * 0.65));
+    badgeL.style.opacity = lInt.toFixed(2);
+    badgeR.style.opacity = rInt.toFixed(2);
+    badgeL.classList.toggle('hot', state.playing && !state.inRest && pan < -0.25);
+    badgeR.classList.toggle('hot', state.playing && !state.inRest && pan > 0.25);
+
+    let txt = 'Center';
+    let short = 'C';
+    if (Math.abs(pan) >= 0.08) {
+      const pct = Math.round(Math.abs(pan) * 100);
+      txt = (pan < 0 ? 'L ' : 'R ') + pct + '%';
+      short = (pan < 0 ? 'L' : 'R') + Math.round(Math.abs(pan) * 9);
+    }
+    readout.textContent = txt;
+    barPan.textContent = short;
+
+    // Top-bar 8-cell live stereo pan strip
+    const idx = Math.round(((pan + 1) * 0.5) * (barCells.length - 1));
+    barCells.forEach((cell, i) => {
+      cell.classList.toggle('on', state.playing && !state.inRest && i === idx);
+      cell.classList.toggle('dim', state.playing && !state.inRest && Math.abs(i - idx) === 1);
+    });
+  }
+
+  /* ── Theme-aware Canvas Renderer ── */
+  function getThemeColors() {
+    const cs = getComputedStyle(document.documentElement);
+    const orbDef = ORB_COLORS.find((c) => c.id === state.orbColor) || ORB_COLORS[0];
+    return {
+      orb: cs.getPropertyValue(orbDef.cssVar).trim() || '#ff6a3d',
+      line: cs.getPropertyValue('--line-2').trim() || '#30373f',
+      muted: cs.getPropertyValue('--bone-4').trim() || '#514d47',
+      bone: cs.getPropertyValue('--bone').trim() || '#e9e4d9'
+    };
+  }
+
+  function drawCanvas(canvas) {
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.floor(rect.width * dpr);
+    const h = Math.floor(rect.height * dpr);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w; canvas.height = h;
+    }
+
+    const c = canvas.getContext('2d');
+    c.save();
+    c.scale(dpr, dpr);
+    const width = rect.width, height = rect.height;
+    const { orb, line, muted } = getThemeColors();
+
+    c.clearRect(0, 0, width, height);
+
+    const padX = Math.max(38, width * 0.08);
+    const padY = Math.max(24, height * 0.14);
+    const trackW = width - padX * 2;
+    const trackH = height - padY * 2;
+    const cx = width * 0.5;
+    const cy = height * 0.5;
+
+    if (state.guides) {
+      c.strokeStyle = line;
+      c.lineWidth = 1.25;
+      c.beginPath();
+      if (state.motionPath === 'horizontal') {
+        c.moveTo(padX, cy); c.lineTo(width - padX, cy);
+      } else if (state.motionPath === 'diag-up') {
+        c.moveTo(padX, cy + trackH * 0.31); c.lineTo(width - padX, cy - trackH * 0.31);
+      } else if (state.motionPath === 'diag-down') {
+        c.moveTo(padX, cy - trackH * 0.31); c.lineTo(width - padX, cy + trackH * 0.31);
+      } else {
+        // Subtle figure-8 guide curve
+        for (let i = 0; i <= 80; i++) {
+          const a = (i / 80) * Math.PI * 2;
+          const gx = cx + Math.sin(a) * (trackW * 0.5) * state.depth;
+          const gy = cy + Math.sin(a * 2) * (trackH * 0.28);
+          if (i === 0) c.moveTo(gx, gy); else c.lineTo(gx, gy);
+        }
+      }
+      c.stroke();
+
+      // Calibrated center tick
+      c.beginPath();
+      c.moveTo(cx, cy - 8); c.lineTo(cx, cy + 8);
+      c.stroke();
+
+      // L / R markers
+      c.fillStyle = muted;
+      c.font = '500 11px "IBM Plex Mono", ui-monospace, monospace';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('L', padX - 18, cy);
+      c.fillText('R', width - padX + 18, cy);
+    }
+
+    const orbX = cx + state.currentX * (trackW * 0.5);
+    const orbY = cy + state.currentY * (trackH * 0.5);
+
+    const trailCfg = TRAILS.find((t) => t.id === state.trail) || TRAILS[1];
+    if (trailCfg.len > 0) {
+      trailPoints.push({ x: orbX, y: orbY });
+      while (trailPoints.length > trailCfg.len) trailPoints.shift();
+      for (let i = 0; i < trailPoints.length; i++) {
+        const p = trailPoints[i];
+        const frac = (i + 1) / trailPoints.length;
+        c.globalAlpha = frac * (state.playing && !state.inRest ? 0.22 : 0.05);
+        c.fillStyle = orb;
+        c.beginPath();
+        c.arc(p.x, p.y, 4 + frac * 8, 0, Math.PI * 2);
+        c.fill();
+      }
+    } else {
+      trailPoints.length = 0;
+    }
+
+    const sizeCfg = SIZES.find((s) => s.id === state.orbSize) || SIZES[1];
+    const baseR = state.focusMode ? sizeCfg.px * 1.32 : sizeCfg.px;
+    const pulse = (state.playing && !state.inRest) ? Math.sin(state.phase * 2) * 2.2 : 0;
+
+    // Halo
+    const grad = c.createRadialGradient(orbX, orbY, 2, orbX, orbY, (baseR + pulse) * 2.6);
+    c.globalAlpha = (state.playing && !state.inRest) ? 0.36 : 0.14;
+    grad.addColorStop(0, orb);
+    grad.addColorStop(1, 'transparent');
+    c.fillStyle = grad;
+    c.beginPath();
+    c.arc(orbX, orbY, (baseR + pulse) * 2.6, 0, Math.PI * 2);
+    c.fill();
+
+    // Core orb
+    c.globalAlpha = state.inRest ? 0.45 : 1;
+    c.fillStyle = orb;
+    c.beginPath();
+    c.arc(orbX, orbY, baseR + pulse * 0.35, 0, Math.PI * 2);
+    c.fill();
+
+    // Specular dot
+    c.globalAlpha = 0.42;
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.arc(orbX - baseR * 0.26, orbY - baseR * 0.26, baseR * 0.26, 0, Math.PI * 2);
+    c.fill();
+
+    c.restore();
+  }
+
+  /* ── UI Rendering & Sync ── */
+  function updateCarrierReadout() {
+    const fc = effectiveCarrier();
+    const half = state.binauralHz / 2;
+    const l = Math.max(40, fc - half).toFixed(1);
+    const r = (fc + half).toFixed(1);
+    $('#carrier-readout').textContent = state.binauralEnabled
+      ? `L ${l} Hz · R ${r} Hz (Δ ${state.binauralHz.toFixed(1)} Hz)`
+      : 'Binaural layer bypassed';
+  }
+
+  function renderOptionButtons() {
+    // Presets
+    const strip = $('#preset-strip');
+    strip.innerHTML = '';
+    const allPresets = [...BUILTIN_PRESETS, ...customPresets];
+    allPresets.forEach((p) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'preset-chip' + (state.activePreset === p.id ? ' on' : '');
+      btn.innerHTML = `<span class="pt">${p.label}</span><span class="ps">${p.sub}</span>`;
+      if (p.custom) {
+        const del = document.createElement('span');
+        del.className = 'del';
+        del.setAttribute('role', 'button');
+        del.setAttribute('aria-label', 'Delete ' + p.label);
+        del.textContent = '×';
+        del.addEventListener('click', (e) => {
+          e.stopPropagation();
+          customPresets = customPresets.filter((x) => x.id !== p.id);
+          saveCustomPresets();
+          if (state.activePreset === p.id) state.activePreset = null;
+          renderOptionButtons();
+          showToast('Preset removed');
+        });
+        btn.appendChild(del);
+      }
+      btn.addEventListener('click', () => applyPreset(p));
+      strip.appendChild(btn);
+    });
+
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'preset-save';
+    saveBtn.textContent = '+ Save preset';
+    saveBtn.addEventListener('click', () => {
+      const name = prompt('Name for this preset:');
+      if (!name || !name.trim()) return;
+      const clean = name.trim().slice(0, 28);
+      const id = 'custom-' + Date.now();
+      const vObj = VOICES.find((v) => v.id === state.voice);
+      const sub = `${vObj ? vObj.label : state.voice} · ${state.speedHz.toFixed(2)} Hz${state.binauralEnabled ? ` · ${state.binauralHz.toFixed(1)} Hz` : ''}`;
+      const preset = { id, label: clean, sub, custom: true, config: snapshotConfig() };
+      customPresets.push(preset);
+      saveCustomPresets();
+      state.activePreset = id;
+      renderOptionButtons();
+      showToast('Saved "' + clean + '"');
+    });
+    strip.appendChild(saveBtn);
+
+    // Voices
+    const vGrid = $('#voice-grid');
+    vGrid.innerHTML = '';
+    VOICES.forEach((v) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opt' + (state.voice === v.id ? ' on' : '');
+      btn.innerHTML = `<span class="ot">${v.label}</span><span class="od">${v.desc}</span>`;
+      btn.addEventListener('click', () => {
+        state.voice = v.id; state.activePreset = null;
+        renderOptionButtons(); saveState();
+        if (state.playing) { buildBilateralVoice(); resetAudioSchedule(true); updateMediaSession('playing'); }
+      });
+      vGrid.appendChild(btn);
+    });
+
+    // Patterns
+    const pGrid = $('#pattern-grid');
+    pGrid.innerHTML = '';
+    const disc = isDiscreteVoice();
+    PATTERNS.forEach((pat) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.disabled = disc && pat.id !== 'alternate';
+      const on = disc ? pat.id === 'alternate' : state.pattern === pat.id;
+      btn.className = 'opt flat' + (on ? ' on' : '');
+      btn.textContent = pat.label;
+      btn.addEventListener('click', () => {
+        state.pattern = pat.id; state.activePreset = null;
+        renderOptionButtons(); saveState();
+        if (state.playing) resetAudioSchedule(true);
+      });
+      pGrid.appendChild(btn);
+    });
+
+    // Binaural Bands
+    const bGrid = $('#binaural-band-grid');
+    bGrid.innerHTML = '';
+    BINAURAL_BANDS.forEach((b) => {
+      const on = state.binauralEnabled && Math.abs(state.binauralHz - b.hz) < 0.8;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opt' + (on ? ' on' : '');
+      if (!state.binauralEnabled) btn.style.opacity = '.5';
+      btn.innerHTML = `<span class="ot">${b.label}</span><span class="od">${b.sub}</span>`;
+      btn.addEventListener('click', () => {
+        state.binauralEnabled = true; state.binauralHz = b.hz; state.activePreset = null;
+        syncControlsFromState(); updateBinauralParams(); saveState();
+      });
+      bGrid.appendChild(btn);
+    });
+
+    // Ambient
+    const aGrid = $('#ambient-grid');
+    aGrid.innerHTML = '';
+    AMBIENTS.forEach((a) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opt flat' + (state.ambient === a.id ? ' on' : '');
+      btn.textContent = a.label;
+      btn.addEventListener('click', () => {
+        state.ambient = a.id; state.activePreset = null;
+        if (a.id !== 'off' && state.ambientVol < 0.05) state.ambientVol = 0.28;
+        syncControlsFromState(); saveState();
+        if (state.playing) buildAmbientLayer();
+      });
+      aGrid.appendChild(btn);
+    });
+
+    // Motion Paths
+    const pathGrid = $('#path-grid');
+    pathGrid.innerHTML = '';
+    PATHS.forEach((p) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opt flat' + (state.motionPath === p.id ? ' on' : '');
+      btn.textContent = p.label;
+      btn.addEventListener('click', () => {
+        state.motionPath = p.id; state.activePreset = null; trailPoints.length = 0;
+        renderOptionButtons(); redrawAll(); saveState();
+      });
+      pathGrid.appendChild(btn);
+    });
+
+    // Orb Sizes
+    const sizeGrid = $('#size-grid');
+    sizeGrid.innerHTML = '';
+    SIZES.forEach((s) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opt flat' + (state.orbSize === s.id ? ' on' : '');
+      btn.textContent = s.label;
+      btn.addEventListener('click', () => {
+        state.orbSize = s.id; renderOptionButtons(); redrawAll(); saveState();
+      });
+      sizeGrid.appendChild(btn);
+    });
+
+    // Trail
+    const trailGrid = $('#trail-grid');
+    trailGrid.innerHTML = '';
+    TRAILS.forEach((t) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opt flat' + (state.trail === t.id ? ' on' : '');
+      btn.textContent = t.label;
+      btn.addEventListener('click', () => {
+        state.trail = t.id; trailPoints.length = 0;
+        renderOptionButtons(); redrawAll(); saveState();
+      });
+      trailGrid.appendChild(btn);
+    });
+
+    // Orb Color Swatches
+    const sw = $('#color-swatches');
+    sw.innerHTML = '';
+    ORB_COLORS.forEach((c) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'swatch' + (state.orbColor === c.id ? ' on' : '');
+      btn.title = c.label;
+      btn.setAttribute('aria-label', 'Orb color: ' + c.label);
+      btn.innerHTML = `<i style="background:var(${c.cssVar})"></i>`;
+      btn.addEventListener('click', () => {
+        state.orbColor = c.id; renderOptionButtons(); redrawAll(); saveState();
+      });
+      sw.appendChild(btn);
+    });
+
+    // Session Modes
+    const modeGrid = $('#mode-grid');
+    modeGrid.innerHTML = '';
+    MODES.forEach((m) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opt flat' + (state.sessionMode === m.id ? ' on' : '');
+      btn.textContent = m.label;
+      btn.addEventListener('click', () => {
+        state.sessionMode = m.id; state.inRest = false; state.setNumber = 1; state.passesInSet = 0;
+        syncControlsFromState(); updateTransportUI(); saveState();
+      });
+      modeGrid.appendChild(btn);
+    });
+  }
+
+  function syncControlsFromState() {
+    $('#speed-slider').value = Math.round(state.speedHz * 100);
+    const spm = Math.round(state.speedHz * 60);
+    const cyc = (1 / state.speedHz).toFixed(1);
+    $('#speed-val').textContent = `${state.speedHz.toFixed(2)} Hz · ${spm}/min · ${cyc}s`;
+    $('#focus-speed-readout').textContent = `${state.speedHz.toFixed(2)} Hz`;
+
+    $('#depth-slider').value = Math.round(state.depth * 100);
+    $('#depth-val').textContent = `${Math.round(state.depth * 100)}%`;
+
+    $('#bilateral-vol').value = Math.round(state.bilateralVol * 100);
+    $('#bilateral-vol-val').textContent = `${Math.round(state.bilateralVol * 100)}%`;
+
+    $('#pitch-slider').value = Math.round(state.pitch);
+    $('#pitch-val').textContent = `${Math.round(state.pitch)} Hz`;
+
+    $('#lr-split').value = Math.round(state.lrSplit * 100);
+    $('#lr-split-val').textContent = state.lrSplit > 0 ? `+${Math.round(state.lrSplit * 100)}%` : '0%';
+
+    $('#master-vol').value = Math.round(state.masterVol * 100);
+    $('#master-vol-val').textContent = `${Math.round(state.masterVol * 100)}%`;
+
+    $('#binaural-enabled').checked = state.binauralEnabled;
+    $('#binaural-state').textContent = state.binauralEnabled ? 'On' : 'Off';
+
+    $('#binaural-hz').value = Math.round(state.binauralHz * 10);
+    $('#binaural-hz-val').textContent = `${state.binauralHz.toFixed(1)} Hz`;
+
+    $('#binaural-vol').value = Math.round(state.binauralVol * 100);
+    $('#binaural-vol-val').textContent = `${Math.round(state.binauralVol * 100)}%`;
+
+    $('#carrier-link').checked = state.carrierLink;
+    const fc = effectiveCarrier();
+    $('#carrier-slider').value = Math.round(fc);
+    $('#carrier-slider').disabled = state.carrierLink;
+    $('#carrier-val').textContent = `${Math.round(fc)} Hz`;
+    updateCarrierReadout();
+
+    $('#ambient-vol').value = Math.round(state.ambientVol * 100);
+    $('#ambient-vol-val').textContent = `${Math.round(state.ambientVol * 100)}%`;
+
+    $('#toggle-visual').checked = state.visual;
+    $('#visual-container').classList.toggle('hidden', !state.visual);
+    $('#toggle-guides').checked = state.guides;
+
+    $('#timer-select').value = String(state.timerSeconds);
+    $('#timer-select').disabled = state.sessionMode === 'sets';
+    $('#sets-controls').style.opacity = state.sessionMode === 'sets' ? '1' : '.48';
+    $('#passes-slider').value = state.passesPerSet;
+    $('#passes-val').textContent = String(state.passesPerSet);
+    $('#rest-slider').value = state.restSeconds;
+    $('#rest-val').textContent = `${state.restSeconds} s`;
+    $('#fade-slider').value = Math.round(state.fadeSeconds * 10);
+    $('#fade-val').textContent = `${state.fadeSeconds.toFixed(1)} s`;
+    $('#set-chime').checked = state.setChime;
+
+    renderOptionButtons();
+    updateTimerDisplay();
+  }
+
+  function updateTransportUI() {
+    $('#play-icon').textContent = state.playing ? '❚❚' : '▶';
+    $('#play-label').textContent = state.playing ? 'Pause Session' : 'Start Session';
+    $('#focus-play-btn').textContent = state.playing ? 'Pause' : 'Start';
+    $('#btn-mute').textContent = state.muted ? 'Unmute' : 'Mute';
+    $('#btn-mute').classList.toggle('active', state.muted);
+
+    const pill = $('#status-pill'), txt = $('#status-text'), fSt = $('#focus-status');
+    pill.classList.remove('live', 'rest');
+    let label = 'Ready';
+    if (state.playing) {
+      if (state.muted) { label = 'Muted'; }
+      else if (state.inRest) { label = `Rest · ${state.restRemaining}s`; pill.classList.add('rest'); }
+      else if (state.sessionMode === 'sets') { label = `Set ${state.setNumber} active`; pill.classList.add('live'); }
+      else { label = 'Session active'; pill.classList.add('live'); }
+    }
+    txt.textContent = label;
+    fSt.textContent = label;
+  }
+
+  function applyPreset(preset) {
+    Object.assign(state, preset.config);
+    state.activePreset = preset.id;
+    state.remainingSeconds = state.timerSeconds;
+    state.inRest = false; state.setNumber = 1; state.passesInSet = 0; scheduledPassesInSet = 0;
+    syncControlsFromState();
+    saveState();
+    if (state.playing) {
+      buildBilateralVoice();
+      updateBinauralParams();
+      buildAmbientLayer();
+      resetAudioSchedule(true);
+      startTimer();
+      updateMediaSession('playing');
+    }
+    updateTransportUI();
+    redrawAll();
+  }
+
+  function setFocusMode(enabled) {
+    state.focusMode = enabled;
+    trailPoints.length = 0;
+    $('#focus-overlay').classList.toggle('hidden', !enabled);
+    $('#app-shell').classList.toggle('is-blurred', enabled);
+    if (!enabled) {
+      state.hudHidden = false;
+      $('#focus-card').classList.remove('hud-hidden');
+    }
+    redrawAll();
+  }
+
+  function toggleFocusHud() {
+    state.hudHidden = !state.hudHidden;
+    $('#focus-card').classList.toggle('hud-hidden', state.hudHidden);
+    $('#focus-hud-btn').textContent = state.hudHidden ? 'Show HUD' : 'Dim HUD';
+  }
+
+  function stepSpeed(delta) {
+    if (state.playing) anchorPhase();
+    state.speedHz = Math.max(0.15, Math.min(2.0, +(state.speedHz + delta).toFixed(2)));
+    state.activePreset = null;
+    syncControlsFromState();
+    if (state.playing) { resetAudioSchedule(true); updateMediaSession('playing'); }
+    saveState();
+  }
+
+  /* ── Event Bindings ── */
+  $('#btn-play').addEventListener('click', () => (state.playing ? stopSession() : startSession()));
+  $('#focus-play-btn').addEventListener('click', () => (state.playing ? stopSession() : startSession()));
+  $('#focus-slower-btn').addEventListener('click', () => stepSpeed(-0.05));
+  $('#focus-faster-btn').addEventListener('click', () => stepSpeed(0.05));
+  $('#focus-hud-btn').addEventListener('click', toggleFocusHud);
+  $('#focus-stage').addEventListener('click', toggleFocusHud);
+  $('#btn-focus').addEventListener('click', () => setFocusMode(true));
+  $('#focus-close-btn').addEventListener('click', () => setFocusMode(false));
+  $('#focus-overlay').addEventListener('click', (e) => { if (e.target === e.currentTarget) setFocusMode(false); });
+
+  $('#btn-mute').addEventListener('click', () => {
+    state.muted = !state.muted;
+    updateMasterVolume(0.05);
+    updateTransportUI();
+  });
+  $('#btn-test-lr').addEventListener('click', playStereoTest);
+
+  $('#btn-share').addEventListener('click', async () => {
+    const hash = '#cfg=' + btoa(encodeURIComponent(JSON.stringify(snapshotConfig())));
+    const url = location.origin + location.pathname + hash;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('Settings link copied');
+    } catch (e) {
+      location.hash = hash;
+      showToast('Settings encoded in URL');
+    }
+  });
+
+  $('#btn-reset').addEventListener('click', () => {
+    Object.assign(state, DEFAULT_STATE);
+    state.remainingSeconds = state.timerSeconds;
+    state.inRest = false; state.setNumber = 1; state.passesInSet = 0; scheduledPassesInSet = 0;
+    syncControlsFromState();
+    saveState();
+    if (state.playing) {
+      buildBilateralVoice(); updateBinauralParams(); buildAmbientLayer(); resetAudioSchedule(true);
+      updateMediaSession('playing');
+    }
+    redrawAll();
+    showToast('Defaults restored');
+  });
+
+  $('#toggle-visual').addEventListener('change', (e) => {
+    state.visual = e.target.checked;
+    $('#visual-container').classList.toggle('hidden', !state.visual);
+    if (state.visual) drawCanvas($('#stage-canvas'));
+    saveState();
+  });
+  $('#toggle-guides').addEventListener('change', (e) => {
+    state.guides = e.target.checked; redrawAll(); saveState();
+  });
+  $('#timer-select').addEventListener('change', (e) => {
+    state.timerSeconds = Number(e.target.value);
+    state.remainingSeconds = state.timerSeconds;
+    fadeOutStarted = false;
+    updateTimerDisplay();
+    if (state.playing) startTimer();
+    saveState();
+  });
+  $('#master-vol').addEventListener('input', (e) => {
+    state.masterVol = Number(e.target.value) / 100;
+    $('#master-vol-val').textContent = `${e.target.value}%`;
+    updateMasterVolume(0.04); saveState();
+  });
+  $('#speed-slider').addEventListener('input', (e) => {
+    if (state.playing) anchorPhase();
+    state.speedHz = Number(e.target.value) / 100;
+    state.activePreset = null;
+    syncControlsFromState();
+    if (state.playing) resetAudioSchedule(true);
+    saveState();
+  });
+  $('#depth-slider').addEventListener('input', (e) => {
+    state.depth = Number(e.target.value) / 100;
+    state.activePreset = null;
+    $('#depth-val').textContent = `${e.target.value}%`;
+    if (state.playing) resetAudioSchedule(true);
+    saveState();
+  });
+  $('#bilateral-vol').addEventListener('input', (e) => {
+    state.bilateralVol = Number(e.target.value) / 100;
+    $('#bilateral-vol-val').textContent = `${e.target.value}%`;
+    updateBilateralLevel(); saveState();
+  });
+  $('#pitch-slider').addEventListener('input', (e) => {
+    state.pitch = Number(e.target.value);
+    state.activePreset = null;
+    $('#pitch-val').textContent = `${Math.round(state.pitch)} Hz`;
+    if (state.carrierLink) {
+      const fc = effectiveCarrier();
+      $('#carrier-slider').value = Math.round(fc);
+      $('#carrier-val').textContent = `${Math.round(fc)} Hz`;
+    }
+    updateCarrierReadout();
+    if (state.playing) { updateBilateralPitch(); updateBinauralParams(); }
+    saveState();
+  });
+  $('#lr-split').addEventListener('input', (e) => {
+    state.lrSplit = Number(e.target.value) / 100;
+    $('#lr-split-val').textContent = state.lrSplit > 0 ? `+${e.target.value}%` : '0%';
+    saveState();
+  });
+  $('#binaural-enabled').addEventListener('change', (e) => {
+    state.binauralEnabled = e.target.checked;
+    state.activePreset = null;
+    $('#binaural-state').textContent = state.binauralEnabled ? 'On' : 'Off';
+    renderOptionButtons(); updateBinauralParams(); saveState();
+  });
+  $('#binaural-hz').addEventListener('input', (e) => {
+    state.binauralHz = Number(e.target.value) / 10;
+    state.activePreset = null;
+    $('#binaural-hz-val').textContent = `${state.binauralHz.toFixed(1)} Hz`;
+    renderOptionButtons(); updateBinauralParams(); saveState();
+  });
+  $('#binaural-vol').addEventListener('input', (e) => {
+    state.binauralVol = Number(e.target.value) / 100;
+    $('#binaural-vol-val').textContent = `${e.target.value}%`;
+    updateBinauralParams(); saveState();
+  });
+  $('#carrier-link').addEventListener('change', (e) => {
+    state.carrierLink = e.target.checked;
+    const fc = effectiveCarrier();
+    $('#carrier-slider').disabled = state.carrierLink;
+    $('#carrier-slider').value = Math.round(fc);
+    $('#carrier-val').textContent = `${Math.round(fc)} Hz`;
+    updateBinauralParams(); saveState();
+  });
+  $('#carrier-slider').addEventListener('input', (e) => {
+    state.carrierHz = Number(e.target.value);
+    state.carrierLink = false;
+    $('#carrier-link').checked = false;
+    $('#carrier-val').textContent = `${state.carrierHz} Hz`;
+    updateBinauralParams(); saveState();
+  });
+  $('#ambient-vol').addEventListener('input', (e) => {
+    state.ambientVol = Number(e.target.value) / 100;
+    $('#ambient-vol-val').textContent = `${e.target.value}%`;
+    updateAmbientLevel(); saveState();
+  });
+  $('#passes-slider').addEventListener('input', (e) => {
+    state.passesPerSet = Number(e.target.value);
+    $('#passes-val').textContent = String(state.passesPerSet);
+    updateTimerDisplay(); saveState();
+  });
+  $('#rest-slider').addEventListener('input', (e) => {
+    state.restSeconds = Number(e.target.value);
+    $('#rest-val').textContent = `${state.restSeconds} s`;
+    saveState();
+  });
+  $('#fade-slider').addEventListener('input', (e) => {
+    state.fadeSeconds = Number(e.target.value) / 10;
+    $('#fade-val').textContent = `${state.fadeSeconds.toFixed(1)} s`;
+    saveState();
+  });
+  $('#set-chime').addEventListener('change', (e) => {
+    state.setChime = e.target.checked; saveState();
+  });
+
+  /* ── Keyboard shortcuts (site-wide + studio) ── */
+  addEventListener('keydown', (e) => {
+    const tag = (e.target && e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'select' || tag === 'textarea' || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      state.playing ? stopSession() : startSession();
+    } else if (e.key === 'm' || e.key === 'M') {
+      state.muted = !state.muted; updateMasterVolume(0.05); updateTransportUI();
+    } else if (e.key === 'f' || e.key === 'F') {
+      setFocusMode(!state.focusMode);
+    } else if ((e.key === 'h' || e.key === 'H') && state.focusMode) {
+      toggleFocusHud();
+    } else if (e.key === 'p' || e.key === 'P') {
+      tbtn.click();
+    } else if (e.key === 'a' || e.key === 'A') {
+      if (!state.focusMode) location.href = $('#atlas-link').getAttribute('href');
+    } else if (e.key === 'Escape') {
+      if (state.focusMode) setFocusMode(false);
+      else location.href = '/';
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault(); stepSpeed(0.05);
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault(); stepSpeed(-0.05);
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (!state.playing) return;
+    if (ctx && (ctx.state === 'suspended' || ctx.state === 'interrupted')) ctx.resume().catch(() => {});
+    scheduleAudioAhead();
+    if (!document.hidden) {
+      requestWakeLock();
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    }
+  });
+
+  /* ── Picture-in-Picture Mini Lightbar (floating popup when leaving tab/app) ── */
+  const pipCanvas = $('#pip-canvas');
+  const pipVideo = $('#pip-video');
+  const pipTrail = [];
+  let pipStreamReady = false;
+  let pipActive = false;
+  let pipTimer = null;
+
+  const pipSupported = !!(
+    pipCanvas && pipCanvas.captureStream && pipVideo &&
+    (document.pictureInPictureEnabled || typeof pipVideo.webkitSetPresentationMode === 'function')
+  );
+  if (!pipSupported) {
+    if ($('#btn-pip')) $('#btn-pip').style.display = 'none';
+    if ($('#focus-pip-btn')) $('#focus-pip-btn').style.display = 'none';
+  }
+
+  function updatePiPButtons() {
+    const label = pipActive ? 'Close Mini' : 'Pop-out';
+    if ($('#btn-pip')) { $('#btn-pip').textContent = label; $('#btn-pip').classList.toggle('active', pipActive); }
+    if ($('#focus-pip-btn')) { $('#focus-pip-btn').textContent = label; $('#focus-pip-btn').classList.toggle('active', pipActive); }
+  }
+
+  function drawPiPFrame() {
+    if (!pipCanvas) return;
+    const width = pipCanvas.width, height = pipCanvas.height;
+    const c = pipCanvas.getContext('2d');
+    const cs = getComputedStyle(document.documentElement);
+    const bg = cs.getPropertyValue('--desk').trim() || '#0a0c0f';
+    const { orb, line, muted, bone } = getThemeColors();
+
+    // Compute phase directly from Web Audio clock so PiP stays 100% live in background
+    let xNorm = 0, yNorm = 0;
+    if (state.playing && !state.inRest && ctx) {
+      const ph = phaseAt(ctx.currentTime);
+      const raw = waveAt(ph);
+      xNorm = raw * state.depth;
+      if (state.motionPath === 'diag-up') yNorm = -raw * 0.62;
+      else if (state.motionPath === 'diag-down') yNorm = raw * 0.62;
+      else if (state.motionPath === 'figure8') yNorm = Math.sin(ph * 2) * 0.56;
+    }
+
+    c.fillStyle = bg;
+    c.fillRect(0, 0, width, height);
+
+    const padX = 56, padY = 34;
+    const trackW = width - padX * 2, trackH = height - padY * 2;
+    const cx = width * 0.5, cy = height * 0.5;
+
+    if (state.guides) {
+      c.strokeStyle = line;
+      c.lineWidth = 2;
+      c.beginPath();
+      if (state.motionPath === 'horizontal') { c.moveTo(padX, cy); c.lineTo(width - padX, cy); }
+      else if (state.motionPath === 'diag-up') { c.moveTo(padX, cy + trackH * 0.31); c.lineTo(width - padX, cy - trackH * 0.31); }
+      else if (state.motionPath === 'diag-down') { c.moveTo(padX, cy - trackH * 0.31); c.lineTo(width - padX, cy + trackH * 0.31); }
+      else {
+        for (let i = 0; i <= 72; i++) {
+          const a = (i / 72) * Math.PI * 2;
+          const gx = cx + Math.sin(a) * (trackW * 0.5) * state.depth;
+          const gy = cy + Math.sin(a * 2) * (trackH * 0.28);
+          if (i === 0) c.moveTo(gx, gy); else c.lineTo(gx, gy);
+        }
+      }
+      c.stroke();
+
+      c.beginPath(); c.moveTo(cx, cy - 10); c.lineTo(cx, cy + 10); c.stroke();
+      c.fillStyle = muted;
+      c.font = '600 15px "IBM Plex Mono", ui-monospace, monospace';
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText('L', padX - 24, cy);
+      c.fillText('R', width - padX + 24, cy);
+    }
+
+    // Subtle status & timer in top corners
+    c.fillStyle = muted;
+    c.font = '500 13px "IBM Plex Mono", ui-monospace, monospace';
+    c.textBaseline = 'top';
+    c.textAlign = 'left';
+    c.fillText(state.inRest ? `REST ${state.restRemaining}s` : (state.playing ? 'EMDR' : 'PAUSED'), 16, 12);
+    c.fillStyle = bone;
+    c.textAlign = 'right';
+    c.fillText(formatTime(state.remainingSeconds), width - 16, 12);
+
+    const orbX = cx + xNorm * (trackW * 0.5);
+    const orbY = cy + yNorm * (trackH * 0.5);
+
+    const trailCfg = TRAILS.find((t) => t.id === state.trail) || TRAILS[1];
+    if (trailCfg.len > 0) {
+      pipTrail.push({ x: orbX, y: orbY });
+      while (pipTrail.length > Math.min(18, trailCfg.len)) pipTrail.shift();
+      for (let i = 0; i < pipTrail.length; i++) {
+        const p = pipTrail[i], frac = (i + 1) / pipTrail.length;
+        c.globalAlpha = frac * (state.playing && !state.inRest ? 0.24 : 0.06);
+        c.fillStyle = orb;
+        c.beginPath(); c.arc(p.x, p.y, 6 + frac * 11, 0, Math.PI * 2); c.fill();
+      }
+    } else pipTrail.length = 0;
+
+    const sizeCfg = SIZES.find((s) => s.id === state.orbSize) || SIZES[1];
+    const baseR = sizeCfg.px * 1.45;
+    const grad = c.createRadialGradient(orbX, orbY, 2, orbX, orbY, baseR * 2.4);
+    c.globalAlpha = (state.playing && !state.inRest) ? 0.36 : 0.16;
+    grad.addColorStop(0, orb); grad.addColorStop(1, 'transparent');
+    c.fillStyle = grad;
+    c.beginPath(); c.arc(orbX, orbY, baseR * 2.4, 0, Math.PI * 2); c.fill();
+
+    c.globalAlpha = state.inRest ? 0.45 : 1;
+    c.fillStyle = orb;
+    c.beginPath(); c.arc(orbX, orbY, baseR, 0, Math.PI * 2); c.fill();
+
+    c.globalAlpha = 0.42;
+    c.fillStyle = '#ffffff';
+    c.beginPath(); c.arc(orbX - baseR * 0.26, orbY - baseR * 0.26, baseR * 0.26, 0, Math.PI * 2); c.fill();
+    c.globalAlpha = 1;
+  }
+
+  function startPiPRenderLoop() {
+    if (pipTimer) return;
+    drawPiPFrame();
+    pipTimer = setInterval(drawPiPFrame, 33);
+  }
+
+  function stopPiPRenderLoop() {
+    if (pipTimer) { clearInterval(pipTimer); pipTimer = null; }
+  }
+
+  function isBrowserInPiP() {
+    return (
+      document.pictureInPictureElement === pipVideo ||
+      (pipVideo && pipVideo.webkitPresentationMode === 'picture-in-picture')
+    );
+  }
+
+  function syncPiPState() {
+    pipActive = isBrowserInPiP();
+    if (pipActive) startPiPRenderLoop();
+    else if (!state.playing) { stopPiPRenderLoop(); try { if (pipVideo) pipVideo.pause(); } catch (e) {} }
+    updatePiPButtons();
+  }
+
+  function primePiPStream() {
+    if (!pipSupported || pipStreamReady) return;
+    try {
+      drawPiPFrame();
+      pipVideo.srcObject = pipCanvas.captureStream(30);
+      pipStreamReady = true;
+    } catch (e) {}
+  }
+
+  function ensurePiPStream() {
+    if (!pipSupported) return false;
+    primePiPStream();
+    if (!pipStreamReady) return false;
+    startPiPRenderLoop();
+    try {
+      const p = pipVideo.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+    return true;
+  }
+
+  function enterPiP() {
+    if (!pipSupported) { showToast('Picture-in-Picture not supported in this browser'); return; }
+    if (!ensurePiPStream()) { showToast('Could not start mini lightbar'); return; }
+
+    // If video metadata isn't ready yet on the first tap, tell the user honestly instead of faking open state
+    if (pipVideo.readyState < 1) {
+      showToast('Mini lightbar ready — tap Pop-out again');
+      return;
+    }
+
+    // Invoke PiP synchronously inside the click handler so iOS Safari preserves the user gesture
+    const tryWebKit = () => {
+      if (typeof pipVideo.webkitSetPresentationMode === 'function') {
+        try {
+          pipVideo.webkitSetPresentationMode('picture-in-picture');
+          setTimeout(syncPiPState, 150);
+          return true;
+        } catch (e) {}
+      }
+      return false;
+    };
+
+    if (document.pictureInPictureEnabled && typeof pipVideo.requestPictureInPicture === 'function') {
+      if (document.pictureInPictureElement === pipVideo) { syncPiPState(); return; }
+      try {
+        const req = pipVideo.requestPictureInPicture();
+        if (req && req.then) {
+          req.then(syncPiPState).catch(() => {
+            if (!tryWebKit()) {
+              syncPiPState();
+              showToast('Mini pop-out unavailable in this browser');
+            }
+          });
+        }
+        return;
+      } catch (e) {
+        if (tryWebKit()) return;
+      }
+    } else if (tryWebKit()) {
+      return;
+    }
+    syncPiPState();
+    showToast('Mini pop-out unavailable in this browser');
+  }
+
+  async function exitPiP() {
+    try {
+      if (document.pictureInPictureElement === pipVideo) await document.exitPictureInPicture();
+      else if (typeof pipVideo.webkitSetPresentationMode === 'function') pipVideo.webkitSetPresentationMode('inline');
+    } catch (e) {}
+    syncPiPState();
+  }
+
+  function togglePiP() { isBrowserInPiP() ? exitPiP() : enterPiP(); }
+
+  if (pipVideo) {
+    pipVideo.addEventListener('enterpictureinpicture', syncPiPState);
+    pipVideo.addEventListener('leavepictureinpicture', syncPiPState);
+    pipVideo.addEventListener('webkitpresentationmodechanged', syncPiPState);
+  }
+
+  if ($('#btn-pip')) $('#btn-pip').addEventListener('click', togglePiP);
+  if ($('#focus-pip-btn')) $('#focus-pip-btn').addEventListener('click', togglePiP);
+
+  function redrawAll() {
+    if (state.focusMode) drawCanvas($('#focus-canvas'));
+    else if (state.visual) drawCanvas($('#stage-canvas'));
+    if (pipActive) drawPiPFrame();
+  }
+  addEventListener('yr-theme', redrawAll);
+  addEventListener('resize', redrawAll);
+
+  // Initial render (and pre-warm PiP video metadata with 1 static frame at 0% idle CPU)
+  syncControlsFromState();
+  updateTransportUI();
+  primePiPStream();
+  updatePiPButtons();
+  redrawAll();
+})();
+</script>
+</body>
+</html>
