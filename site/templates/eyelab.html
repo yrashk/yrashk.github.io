@@ -894,6 +894,18 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
             </div>
           </details>
 
+          <div class="card" style="border-color:rgba(143,185,150,.35);background:linear-gradient(135deg,rgba(143,185,150,.08),var(--bg-2))">
+            <div class="card-title">
+              <span>🎤 Hands-Free Voice Calibration</span>
+              <span id="cal-voice-status" style="color:var(--bone-3)">Mic: off</span>
+            </div>
+            <p style="margin:0;color:var(--bone-2);font-size:13px">Hands busy holding a card or coin? Turn on voice calibration and speak: <strong>"bigger"</strong>, <strong>"smaller"</strong>, <strong>"card"</strong> / <strong>"toonie"</strong> / <strong>"loonie"</strong> / <strong>"quarter"</strong>, <strong>"open camera"</strong>, <strong>"14.2 inches"</strong>, <strong>"40 cm"</strong>, or <strong>"calibrate"</strong> / <strong>"save"</strong>.</p>
+            <div class="btn-row">
+              <button id="cal-voice-btn" class="btn primary sm" type="button">🎤 Start Voice Calibration</button>
+              <button id="cal-voice-guide-btn" class="btn sm" type="button">🔊 Speak Commands</button>
+            </div>
+          </div>
+
           <div class="card">
             <div class="card-title">
               <span>Step 1 · Physical Screen Calibration</span>
@@ -1008,6 +1020,7 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
                 <option value="quarter">Quarter (24.0 mm)</option>
               </select>
               <button id="prop-cam-toggle" class="btn primary sm" type="button">📷 Match Prop on Live Video</button>
+              <button id="prop-cam-voice-btn" class="btn sm" type="button">🎤 Voice: Off</button>
             </div>
 
             <!-- Large Live Video Feed with Dashed Prop Outline -->
@@ -1020,7 +1033,7 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
                 </div>
               </div>
               <div class="range-row" style="max-width:520px;margin:0 auto;width:100%">
-                <label for="prop-outline-slider"><span>Adjust dashed outline size (or move prop closer/farther)</span><span id="prop-outline-val">26%</span></label>
+                <label for="prop-outline-slider"><span>Adjust dashed outline size (say "bigger" / "smaller")</span><span id="prop-outline-val">26%</span></label>
                 <input id="prop-outline-slider" type="range" min="10" max="48" step="1" value="26">
               </div>
               <div class="btn-row" style="justify-content:center">
@@ -1909,6 +1922,7 @@ function switchTab(tab, updateHash = true) {
   if (updateHash && location.hash !== '#' + tab) {
     try { history.replaceState(null, '', '#' + tab); } catch (e) { location.hash = tab; }
   }
+  if (tab !== 'calibrate' && typeof calVoiceActive !== 'undefined' && calVoiceActive) stopCalVoice();
   if (tab === 'amsler') drawAmsler();
   if (tab === 'history') renderHistory();
   if (tab === 'focus') updateNpaTargetSizes();
@@ -2648,7 +2662,7 @@ function drawPropCamFrame() {
     ? `Face ✓ · Iris ${state.irisPxSmoothed.toFixed(1)}px`
     : 'Center face in oval';
   $('#prop-cam-badge').textContent = state.facePresent
-    ? 'Align real prop inside orange dashed outline & tap Calibrate!'
+    ? (calVoiceActive ? '🎤 Listening · Say "bigger", "smaller", or "calibrate"' : 'Align real prop inside orange dashed outline & tap Calibrate!')
     : 'Looking for face + eyes…';
 
   propCamRaf = requestAnimationFrame(drawPropCamFrame);
@@ -2669,7 +2683,9 @@ async function openPropCam() {
   $('#prop-cam-stage').style.display = 'flex';
   $('#prop-cam-toggle').textContent = 'Hide Prop Matcher';
   if (!propCamRaf) propCamRaf = requestAnimationFrame(drawPropCamFrame);
-  speak('Hold your card or coin flat beside your cheek and match it to the orange dashed outline, then tap Calibrate.', { priority: true });
+  speak(calVoiceActive
+    ? 'Camera ready. Hold your card or coin flat beside your cheek. Say bigger or smaller to match the orange outline, then say calibrate.'
+    : 'Hold your card or coin flat beside your cheek and match it to the orange dashed outline, then tap Calibrate.', { priority: true });
 }
 function closePropCam() {
   propCamOpen = false;
@@ -2680,10 +2696,14 @@ function closePropCam() {
 $('#prop-cam-toggle').addEventListener('click', () => propCamOpen ? closePropCam() : openPropCam());
 $('#prop-cam-close').addEventListener('click', closePropCam);
 
-$('#prop-cam-lock').addEventListener('click', () => {
+function lockPropCamCalibration(fromVoice = false) {
   if (!state.camRunning || !state.facePresent || !state.irisPxSmoothed) {
-    alert('Make sure your face is visible in the green oval first.');
-    return;
+    if (fromVoice) {
+      speak('I cannot see your face yet. Center your face inside the green oval first, then say calibrate again.', { priority: true });
+    } else {
+      alert('Make sure your face is visible in the green oval first.');
+    }
+    return false;
   }
   const video = $('#cam-video');
   const vw = video.videoWidth || 640;
@@ -2702,6 +2722,273 @@ $('#prop-cam-lock').addEventListener('click', () => {
   $('#prop-cam-lock').textContent = `Calibrated (${state.personalIrisMm} mm iris) ✓`;
   speak(`Calibrated! Your personal iris width is ${state.personalIrisMm.toFixed(1)} millimeters. Distance tracking is now tuned to you.`, { priority: true });
   setTimeout(() => { $('#prop-cam-lock').textContent = '✓ Prop Matches Outline — Calibrate!'; }, 2200);
+  return true;
+}
+$('#prop-cam-lock').addEventListener('click', () => lockPropCamCalibration(false));
+
+// ── Hands-Free Voice Calibration (Step 1 Screen + Step 2 Live Prop Matcher) ──
+let calVoiceActive = false;
+let calRec = null;
+
+function setCalVoiceUI(statusText) {
+  if (statusText !== undefined) $('#cal-voice-status').textContent = statusText;
+  $('#cal-voice-status').style.color = calVoiceActive ? 'var(--sage)' : 'var(--bone-3)';
+  $('#cal-voice-btn').textContent = calVoiceActive ? '🎤 Voice Calibration: Listening' : '🎤 Start Voice Calibration';
+  $('#prop-cam-voice-btn').textContent = calVoiceActive ? '🎤 Voice: Listening' : '🎤 Voice: Off';
+  $('#prop-cam-voice-btn').classList.toggle('primary', calVoiceActive);
+}
+
+function stopCalVoice() {
+  calVoiceActive = false;
+  if (calRec) { try { calRec.stop(); } catch (e) {} }
+  setCalVoiceUI('Mic: off');
+}
+
+function setStep1CalMode(mode) {
+  const btn = $(`#seg-cal-mode button[data-calmode="${mode}"]`);
+  if (btn) btn.click();
+}
+
+function handleCalVoiceCommand(phrase) {
+  setCalVoiceUI(`Heard: "${phrase}"`);
+
+  if (/\b(stop listening|mic off|stop voice|turn off voice)\b/.test(phrase)) {
+    stopCalVoice();
+    speak('Voice calibration off.', { priority: true });
+    return;
+  }
+  if (/\b(help|commands|what can i say)\b/.test(phrase)) {
+    speak(propCamOpen
+      ? 'Say bigger or smaller to resize the orange outline. Say card, toonie, loonie, or quarter to switch props. Say calibrate when it matches.'
+      : 'Say open camera for video prop matching. Or say card, coin, ruler, or a screen size like 14.2 inches. Say bigger, smaller, or save.', { priority: true });
+    return;
+  }
+
+  // Known-distance camera calibration ("30 cm", "40 centimeters", "50 cm")
+  const cmMatch = phrase.match(/\b(30|40|50)\s*(cm|centimeter|centimeters)?\b/);
+  if (cmMatch && /\b(cm|centimeter|centimeters|distance|calibrate|thirty|forty|fifty)\b/.test(phrase)) {
+    const cm = Number(cmMatch[1]);
+    if (!state.camRunning || !state.facePresent) {
+      speak(`Turn on the camera and face the screen at ${cm} centimeters first.`, { priority: true });
+      return;
+    }
+    calibrateCameraAt(cm);
+    speak(`Camera calibrated at ${cm} centimeters.`, { priority: true });
+    return;
+  }
+
+  // Open or close live video prop matcher
+  if (/\b(open camera|video|matcher|prop camera|start camera)\b/.test(phrase)) {
+    openPropCam();
+    return;
+  }
+  if (propCamOpen && /\b(close|hide|exit)\b/.test(phrase)) {
+    closePropCam();
+    speak('Closed video matcher.', { priority: true });
+    return;
+  }
+
+  const bigStep = /\b(much|way|lot|more)\b/.test(phrase);
+
+  // Branch A: Live Video Prop-Outline Matcher is open
+  if (propCamOpen) {
+    if (/\b(card|credit)\b/.test(phrase)) {
+      $('#prop-cam-sel').value = 'card';
+      $('#prop-cam-sel').dispatchEvent(new Event('change'));
+      speak('Credit card outline.', { priority: true });
+      return;
+    }
+    if (/\b(toonie|two dollar)\b/.test(phrase)) {
+      $('#prop-cam-sel').value = 'toonie';
+      $('#prop-cam-sel').dispatchEvent(new Event('change'));
+      speak('Toonie outline.', { priority: true });
+      return;
+    }
+    if (/\b(loonie|one dollar)\b/.test(phrase)) {
+      $('#prop-cam-sel').value = 'loonie';
+      $('#prop-cam-sel').dispatchEvent(new Event('change'));
+      speak('Loonie outline.', { priority: true });
+      return;
+    }
+    if (/\b(quarter)\b/.test(phrase)) {
+      $('#prop-cam-sel').value = 'quarter';
+      $('#prop-cam-sel').dispatchEvent(new Event('change'));
+      speak('Quarter outline.', { priority: true });
+      return;
+    }
+    if (/\b(bigger|larger|wider|grow|increase|up)\b/.test(phrase)) {
+      const sl = $('#prop-outline-slider');
+      const next = Math.min(48, Number(sl.value) + (bigStep ? 5 : 2));
+      sl.value = next;
+      $('#prop-outline-val').textContent = next + '%';
+      speak(`Bigger, ${next} percent.`, { priority: true });
+      return;
+    }
+    if (/\b(smaller|tinier|narrower|shrink|decrease|down)\b/.test(phrase)) {
+      const sl = $('#prop-outline-slider');
+      const next = Math.max(10, Number(sl.value) - (bigStep ? 5 : 2));
+      sl.value = next;
+      $('#prop-outline-val').textContent = next + '%';
+      speak(`Smaller, ${next} percent.`, { priority: true });
+      return;
+    }
+    if (/\b(calibrate|lock|match|matches|matched|perfect|done|save|ready|capture)\b/.test(phrase)) {
+      lockPropCamCalibration(true);
+      return;
+    }
+    return;
+  }
+
+  // Branch B: Step 1 Physical Screen Calibration
+  const inchMatch = phrase.match(/(\d+(?:\.\d+)?)\s*(?:inch|inches|in\b)/);
+  if (inchMatch) {
+    const d = Number(inchMatch[1]);
+    if (d >= 4 && d <= 65) {
+      setStep1CalMode('diag');
+      $('#cal-diag-input').value = d;
+      updateCalFromDiag(d);
+      speak(`Set screen diagonal to ${d} inches. Say save to confirm.`, { priority: true });
+      return;
+    }
+  }
+  if (/\b(screen size|diagonal|no props)\b/.test(phrase)) {
+    setStep1CalMode('diag');
+    speak('Screen size mode. Say your diagonal size in inches, like 14.2 inches.', { priority: true });
+    return;
+  }
+  if (/\b(toonie)\b/.test(phrase)) {
+    setStep1CalMode('coin');
+    $('#cal-coin-sel').value = '28.0';
+    syncAllCalWidgets(pendingPxPerMm);
+    speak('Toonie selected. Hold it flat on the circle and say bigger, smaller, or save.', { priority: true });
+    return;
+  }
+  if (/\b(loonie)\b/.test(phrase)) {
+    setStep1CalMode('coin');
+    $('#cal-coin-sel').value = '26.5';
+    syncAllCalWidgets(pendingPxPerMm);
+    speak('Loonie selected. Hold it flat on the circle and say bigger, smaller, or save.', { priority: true });
+    return;
+  }
+  if (/\b(quarter)\b/.test(phrase)) {
+    setStep1CalMode('coin');
+    $('#cal-coin-sel').value = '23.88';
+    syncAllCalWidgets(pendingPxPerMm);
+    speak('Quarter selected. Hold it flat on the circle and say bigger, smaller, or save.', { priority: true });
+    return;
+  }
+  if (/\b(coin)\b/.test(phrase)) {
+    setStep1CalMode('coin');
+    speak('Coin calibration. Hold your coin on the circle and say bigger, smaller, or save.', { priority: true });
+    return;
+  }
+  if (/\b(card|credit)\b/.test(phrase)) {
+    setStep1CalMode('card');
+    speak('Credit card calibration. Hold your card flat on the outline and say bigger, smaller, or save.', { priority: true });
+    return;
+  }
+  if (/\b(ruler)\b/.test(phrase)) {
+    setStep1CalMode('ruler');
+    speak('Five centimeter ruler mode. Say bigger, smaller, or save.', { priority: true });
+    return;
+  }
+  if (/\b(bigger|larger|wider|grow|increase|up)\b/.test(phrase)) {
+    const delta = bigStep ? 16 : 6;
+    if (calMode === 'coin') {
+      const sl = $('#cal-coin-slider');
+      sl.value = Math.min(260, Number(sl.value) + delta);
+      sl.dispatchEvent(new Event('input'));
+    } else if (calMode === 'card') {
+      const sl = $('#cal-slider');
+      sl.value = Math.min(620, Number(sl.value) + delta);
+      sl.dispatchEvent(new Event('input'));
+    } else if (calMode === 'ruler') {
+      const sl = $('#cal-ruler-slider');
+      sl.value = Math.min(420, Number(sl.value) + delta);
+      sl.dispatchEvent(new Event('input'));
+    } else {
+      const cur = Number($('#cal-diag-input').value) || 14.2;
+      const next = Number(Math.max(4, cur - (bigStep ? 1.0 : 0.3)).toFixed(1));
+      $('#cal-diag-input').value = next;
+      updateCalFromDiag(next);
+    }
+    speak('Bigger.', { priority: true });
+    return;
+  }
+  if (/\b(smaller|tinier|narrower|shrink|decrease|down)\b/.test(phrase)) {
+    const delta = bigStep ? 16 : 6;
+    if (calMode === 'coin') {
+      const sl = $('#cal-coin-slider');
+      sl.value = Math.max(60, Number(sl.value) - delta);
+      sl.dispatchEvent(new Event('input'));
+    } else if (calMode === 'card') {
+      const sl = $('#cal-slider');
+      sl.value = Math.max(160, Number(sl.value) - delta);
+      sl.dispatchEvent(new Event('input'));
+    } else if (calMode === 'ruler') {
+      const sl = $('#cal-ruler-slider');
+      sl.value = Math.max(100, Number(sl.value) - delta);
+      sl.dispatchEvent(new Event('input'));
+    } else {
+      const cur = Number($('#cal-diag-input').value) || 14.2;
+      const next = Number(Math.min(65, cur + (bigStep ? 1.0 : 0.3)).toFixed(1));
+      $('#cal-diag-input').value = next;
+      updateCalFromDiag(next);
+    }
+    speak('Smaller.', { priority: true });
+    return;
+  }
+  if (/\b(save|done|lock|calibrate|perfect)\b/.test(phrase)) {
+    $('#cal-save-btn').click();
+    speak(`Screen calibration saved at ${state.pxPerMm.toFixed(1)} pixels per millimeter.`, { priority: true });
+    return;
+  }
+}
+
+function toggleCalVoice() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    setCalVoiceUI('Mic: unsupported in this browser');
+    speak('Voice recognition is not supported in this browser.', { priority: true });
+    return;
+  }
+  if (!calVoiceActive) {
+    // Pause estimator mic if active so only one recognizer owns the mic
+    if (typeof est !== 'undefined' && est.micActive) toggleVoiceMic();
+    calRec = new SR();
+    calRec.continuous = true;
+    calRec.interimResults = false;
+    calRec.lang = 'en-US';
+    calRec.onresult = (ev) => {
+      const speakingNow = isSpeaking || (window.speechSynthesis && window.speechSynthesis.speaking) || (!ttsAudio.paused) || performance.now() < speechMuteUntil;
+      if (speakingNow) {
+        setCalVoiceUI('Mic: ignored own voice (echo guard)');
+        return;
+      }
+      const phrase = ev.results[ev.results.length - 1][0].transcript.toLowerCase().trim();
+      handleCalVoiceCommand(phrase);
+    };
+    calRec.onerror = () => { if (calVoiceActive) setCalVoiceUI('Mic: paused (tap to retry)'); };
+    calRec.onend = () => { if (calVoiceActive) { try { calRec.start(); } catch (e) {} } };
+    try {
+      calRec.start();
+      calVoiceActive = true;
+      setCalVoiceUI('Mic: listening…');
+      speak(propCamOpen
+        ? 'Voice calibration ready. Hold your prop beside your cheek. Say bigger or smaller to match the outline, then say calibrate.'
+        : 'Voice calibration ready. Say open camera for video prop matching, or say card, coin, ruler, or your screen size in inches.', { priority: true });
+    } catch (e) {
+      setCalVoiceUI('Mic: permission denied');
+    }
+  } else {
+    stopCalVoice();
+  }
+}
+
+$('#cal-voice-btn').addEventListener('click', toggleCalVoice);
+$('#prop-cam-voice-btn').addEventListener('click', toggleCalVoice);
+$('#cal-voice-guide-btn').addEventListener('click', () => {
+  speak('Voice calibration commands: say open camera to match a card or coin on live video. Say bigger or smaller to resize the outline. Say card, toonie, loonie, or quarter to switch props. Say calibrate or save to lock it in.', { priority: true });
 });
 
 function dist2D(a, b, w, h) {
@@ -4869,6 +5156,7 @@ function toggleVoiceMic() {
     return;
   }
   if (!est.micActive) {
+    if (typeof calVoiceActive !== 'undefined' && calVoiceActive) stopCalVoice();
     recognition = new SpeechRec();
     recognition.continuous = true;
     recognition.interimResults = false;
