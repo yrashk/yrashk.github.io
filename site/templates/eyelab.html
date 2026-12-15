@@ -1,0 +1,2918 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EyeLab — {{siteTitle}}</title>
+<meta name="description" content="EyeLab: model-based near and functional vision workbench with on-device MediaPipe face and iris tracking, glasses frame detection, vertex-distance optical adjustments, expert diagnostic triage, eye trainer, and localStorage history.">
+<meta name="author" content="{{author}}">
+<link rel="canonical" href="{{canonical}}">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0c0e11">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EyeLab">
+<script>(function(){var t='dark';try{var q=new URLSearchParams(location.search).get('theme');if(q==='paper'||q==='dark'){localStorage.setItem('yr-theme',q);t=q;}else{t=localStorage.getItem('yr-theme')==='paper'?'paper':'dark';}}catch(e){}document.documentElement.setAttribute('data-theme',t);})()</script>
+<meta property="og:type" content="website">
+<meta property="og:title" content="EyeLab — {{siteTitle}}">
+<meta property="og:description" content="Model-based vision testing lab with on-device face/iris distance tracking, glasses detection, adaptive psychophysics, and an expert diagnostic system.">
+<meta property="og:url" content="{{canonical}}">
+<meta property="og:site_name" content="{{siteTitle}}">
+<link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon.png" sizes="180x180" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root,:root[data-theme="dark"]{
+  --bg:#0c0e11; --desk:#0a0c0f; --panel:#121518; --panel-2:#181c21; --panel-3:#1e2329;
+  --line:#242a31; --line-2:#30373f;
+  --bone:#e9e4d9; --bone-2:#b7b1a6; --bone-3:#7f7a71; --bone-4:#514d47;
+  --signal:#ff6a3d; --signal-2:#ffa98a; --signal-dim:rgba(255,106,61,.16); --signal-glow:rgba(255,106,61,.45);
+  --sage:#8fb996; --sage-dim:rgba(143,185,150,.15);
+  --amber:#d9c89a; --amber-dim:rgba(217,200,154,.14);
+  --ice:#9fd0ff; --ice-dim:rgba(159,208,255,.14);
+  --danger:#f06a6a; --danger-dim:rgba(240,106,106,.16);
+  --optotype-bg:#f7f5f0; --optotype-fg:#101214;
+  --sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --serif:"Instrument Serif",Georgia,serif;
+  --bar:38px; --gap:6px; --r:7px; --ease:cubic-bezier(.2,.7,.2,1);
+}
+:root[data-theme="paper"]{
+  --bg:#ece7dc; --desk:#e4ded2; --panel:#f6f2ea; --panel-2:#ece7dc; --panel-3:#e2dccf;
+  --line:#d7d0c2; --line-2:#c4bcad;
+  --bone:#17191c; --bone-2:#3d3a35; --bone-3:#6e695f; --bone-4:#a39c8f;
+  --signal:#d9481f; --signal-2:#b53a16; --signal-dim:rgba(217,72,31,.12); --signal-glow:rgba(217,72,31,.3);
+  --sage:#2f6b3a; --sage-dim:rgba(47,107,58,.12);
+  --amber:#8a6b1e; --amber-dim:rgba(138,107,30,.12);
+  --ice:#1f5f8f; --ice-dim:rgba(31,95,143,.12);
+  --danger:#c0392b; --danger-dim:rgba(192,57,43,.12);
+  --optotype-bg:#ffffff; --optotype-fg:#0b0c0e;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{height:100%}
+body{
+  margin:0; min-height:100%; background:var(--desk); color:var(--bone);
+  font:14.5px/1.55 var(--sans); -webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(rgba(255,255,255,.035) 1px,transparent 1px);
+  background-size:22px 22px; background-position:11px 11px;
+}
+:root[data-theme="paper"] body{background-image:radial-gradient(rgba(0,0,0,.05) 1px,transparent 1px)}
+a{color:inherit}
+button,input,select,textarea{font:inherit; color:inherit; touch-action:manipulation}
+button{background:none; border:0; padding:0; cursor:pointer}
+::selection{background:var(--signal); color:#fff}
+:focus-visible{outline:2px solid var(--signal); outline-offset:2px; border-radius:4px}
+.sr-only{position:absolute!important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0}
+kbd{font:500 10.5px/1 var(--mono); color:var(--bone-2); background:var(--panel-3); border:1px solid var(--line-2); border-bottom-width:2px; border-radius:4px; padding:3px 5px 2px; white-space:nowrap}
+
+/* ── top bar ── */
+#bar{
+  position:fixed; top:0; left:0; right:0; height:var(--bar); z-index:30;
+  display:flex; align-items:center; gap:14px; padding:0 14px;
+  background:var(--bg); border-bottom:1px solid var(--line);
+  font:500 11px/1 var(--mono); letter-spacing:.07em; text-transform:uppercase;
+  color:var(--bone-3); white-space:nowrap;
+}
+.brand{display:flex; align-items:center; gap:9px; color:var(--bone); text-decoration:none; text-transform:none; font-size:12.5px; letter-spacing:.02em}
+.brand .bands{display:grid; gap:2px; width:16px}
+.brand .bands i{display:block; height:2px; background:var(--bone); border-radius:1px}
+.brand .bands i:nth-child(2){width:70%}
+.brand .bands i:nth-child(3){width:85%; background:var(--signal)}
+.brand .bands i:nth-child(4){width:55%}
+.crumb{display:flex; gap:8px; align-items:center; color:var(--bone-3); min-width:0}
+.crumb a{color:var(--bone-2); text-decoration:none}
+.crumb a:hover{color:var(--signal)}
+.crumb .cur{color:var(--bone-4)}
+.bar-metrics{display:flex; align-items:center; gap:8px; margin-left:auto}
+.pill-stat{
+  display:inline-flex; align-items:center; gap:6px; height:24px; padding:0 9px;
+  border:1px solid var(--line); border-radius:5px; background:var(--panel);
+  color:var(--bone-2); font:500 11px/1 var(--mono); letter-spacing:.04em;
+  font-variant-numeric:tabular-nums;
+}
+.pill-stat .dot{width:7px; height:7px; border-radius:50%; background:var(--bone-4)}
+.pill-stat.live .dot{background:var(--sage); box-shadow:0 0 8px rgba(143,185,150,.6)}
+.pill-stat.warn .dot{background:var(--amber)}
+.pill-stat.alert .dot{background:var(--signal)}
+.tools{display:flex; gap:6px}
+.tools button,.tools a{
+  display:flex; gap:6px; align-items:center; height:24px; padding:0 9px;
+  border:1px solid var(--line); border-radius:5px; color:var(--bone-3); text-decoration:none;
+  font:500 11px/1 var(--mono); letter-spacing:.06em; text-transform:uppercase;
+}
+.tools button:hover,.tools a:hover{color:var(--bone); border-color:var(--line-2)}
+
+/* ── main layout ── */
+#app-shell{
+  padding:calc(var(--bar) + var(--gap)) var(--gap) var(--gap);
+  min-height:100vh; display:flex; flex-direction:column; gap:var(--gap);
+}
+.win{
+  flex:1; display:flex; flex-direction:column;
+  background:var(--panel);
+  border:1px solid color-mix(in oklab,var(--signal) 42%,var(--line));
+  border-radius:var(--r); overflow:hidden;
+}
+.win-h{
+  display:flex; align-items:center; gap:10px; padding:9px 14px;
+  background:var(--panel-2); border-bottom:1px solid var(--line);
+  flex-wrap:wrap;
+}
+.win-h .ttl{font:600 13.5px/1 var(--mono); letter-spacing:.03em; color:var(--bone)}
+.win-h .sub{font:400 12px/1 var(--mono); color:var(--bone-3)}
+.win-h .spacer{flex:1}
+
+/* ── session context bar ── */
+.ctx-bar{
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px;
+  padding:9px 14px; background:var(--bg); border-bottom:1px solid var(--line);
+  font-size:12.5px;
+}
+.ctx-group{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+.ctx-label{font:500 10px/1 var(--mono); text-transform:uppercase; letter-spacing:.07em; color:var(--bone-3)}
+.seg{display:inline-flex; background:var(--panel-2); border:1px solid var(--line); border-radius:6px; padding:2px; gap:2px}
+.seg button{
+  padding:5px 9px; border-radius:4px; font:500 11.5px/1 var(--mono); color:var(--bone-2);
+  transition:background .15s, color .15s;
+}
+.seg button:hover{color:var(--bone)}
+.seg button.active{background:var(--signal); color:#fff}
+.rx-input{
+  background:var(--panel-2); border:1px solid var(--line); border-radius:5px;
+  padding:4px 8px; font:500 12px/1.2 var(--mono); color:var(--bone); width:155px;
+}
+.age-input{
+  background:var(--panel-2); border:1px solid var(--line); border-radius:5px;
+  padding:4px 6px; font:500 12px/1.2 var(--mono); color:var(--bone); width:54px; text-align:center;
+}
+.rx-input:focus,.age-input:focus{border-color:var(--signal); outline:none}
+.sel-sm{
+  background:var(--panel-2); border:1px solid var(--line); border-radius:5px;
+  padding:4px 7px; font:500 11.5px/1.2 var(--mono); color:var(--bone);
+}
+
+/* Mismatch banner */
+#wear-mismatch-bar{
+  display:none; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+  padding:8px 14px; background:var(--amber-dim); border-bottom:1px solid color-mix(in oklab,var(--amber) 45%,var(--line));
+  font:500 12.5px/1.35 var(--sans); color:var(--bone);
+}
+
+/* ── workspace grid: left nav + center stage + right tracker ── */
+.workspace{
+  flex:1; display:grid;
+  grid-template-columns:224px minmax(0,1fr) 316px;
+  min-height:calc(100vh - 155px);
+}
+.nav-rail{
+  background:var(--bg); border-right:1px solid var(--line);
+  padding:10px; display:flex; flex-direction:column; gap:3px;
+}
+.nav-sec{
+  font:500 10px/1 var(--mono); text-transform:uppercase; letter-spacing:.09em;
+  color:var(--bone-4); padding:10px 8px 4px;
+}
+.nav-btn{
+  display:flex; align-items:center; justify-content:flex-start; gap:8px;
+  width:100%; text-align:left; padding:8px 10px; border-radius:6px;
+  color:var(--bone-2); font:500 13px/1.25 var(--sans);
+  border:1px solid transparent; transition:all .15s var(--ease);
+}
+.nav-btn:hover{background:var(--panel-2); color:var(--bone)}
+.nav-btn.active{
+  background:var(--signal-dim); color:var(--bone);
+  border-color:color-mix(in oklab,var(--signal) 45%,var(--line));
+}
+.nav-btn .tag{margin-left:auto; font:500 10px/1 var(--mono); color:var(--bone-3); text-transform:uppercase}
+.nav-btn.active .tag{color:var(--signal-2)}
+.nav-btn.rec::before{content:""; width:6px; height:6px; border-radius:50%; background:var(--sage); flex-shrink:0}
+
+.stage{
+  padding:18px 22px 28px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;
+  min-width:0;
+}
+.tracker-rail{
+  background:var(--bg); border-left:1px solid var(--line);
+  padding:12px; display:flex; flex-direction:column; gap:11px; overflow-y:auto;
+}
+
+/* ── shared cards & buttons ── */
+.card{
+  background:var(--panel-2); border:1px solid var(--line); border-radius:8px;
+  padding:14px 16px; display:flex; flex-direction:column; gap:10px;
+}
+.card-title{
+  display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
+  font:600 11.5px/1.2 var(--mono); text-transform:uppercase; letter-spacing:.07em; color:var(--bone-2);
+}
+.h1-stage{
+  margin:0; font:400 28px/1.15 var(--serif); letter-spacing:-.01em; color:var(--bone);
+}
+.lede{margin:0; color:var(--bone-2); font-size:14px; max-width:68ch}
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  padding:9px 15px; border-radius:6px; font:500 12.5px/1 var(--mono);
+  border:1px solid var(--line-2); background:var(--panel-3); color:var(--bone);
+  transition:all .14s var(--ease); min-height:36px;
+}
+.btn:hover{border-color:var(--bone-3); background:var(--panel-2)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--signal); border-color:var(--signal); color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sage{background:var(--sage-dim); border-color:var(--sage); color:var(--sage)}
+.btn.ice{background:var(--ice-dim); border-color:var(--ice); color:var(--ice)}
+.btn.danger{background:var(--danger-dim); border-color:var(--danger); color:var(--danger)}
+.btn.sm{padding:6px 10px; font-size:11.5px; min-height:30px}
+.btn.lg{padding:13px 20px; font-size:13.5px; min-height:46px}
+.btn-row{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+
+/* ── profile selector cards (Expert System) ── */
+.profile-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:9px}
+.prof-card{
+  text-align:left; padding:12px 13px; border-radius:7px;
+  background:var(--panel); border:1px solid var(--line);
+  display:flex; flex-direction:column; gap:5px; transition:all .15s var(--ease);
+}
+.prof-card:hover{border-color:var(--line-2); background:var(--panel-3)}
+.prof-card.active{border-color:var(--signal); background:var(--signal-dim)}
+.prof-card .p-title{font:600 13px/1.25 var(--sans); color:var(--bone)}
+.prof-card .p-sub{font:400 12px/1.35 var(--sans); color:var(--bone-3)}
+.prof-card .p-tag{font:500 10px/1 var(--mono); color:var(--signal-2); text-transform:uppercase; letter-spacing:.06em}
+
+.hyp-row{
+  display:flex; flex-direction:column; gap:5px; padding:10px 12px;
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+}
+.hyp-head{display:flex; justify-content:space-between; align-items:center; gap:8px}
+.hyp-bar-track{height:5px; border-radius:3px; background:var(--panel-3); overflow:hidden}
+.hyp-bar-fill{height:100%; border-radius:3px; background:var(--signal); transition:width .35s var(--ease)}
+.hyp-bar-fill.sage{background:var(--sage)}
+.hyp-bar-fill.amber{background:var(--amber)}
+.hyp-bar-fill.ice{background:var(--ice)}
+
+.step-pills{display:flex; flex-wrap:wrap; gap:6px}
+.step-pill{
+  display:inline-flex; align-items:center; gap:6px; padding:6px 10px;
+  border-radius:6px; border:1px solid var(--line-2); background:var(--panel);
+  font:500 11.5px/1 var(--mono); color:var(--bone-2);
+}
+.step-pill:hover{border-color:var(--signal); color:var(--bone)}
+.step-pill.done{border-color:var(--sage); color:var(--sage); background:var(--sage-dim)}
+
+/* ── camera / face tracker panel ── */
+.cam-box{
+  position:relative; width:100%; aspect-ratio:4/3; border-radius:6px;
+  background:#07090b; border:1px solid var(--line); overflow:hidden;
+}
+.cam-box video{
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+  transform:scaleX(-1); opacity:.85;
+}
+.cam-box canvas{
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+  transform:scaleX(-1); pointer-events:none;
+}
+.cam-placeholder{
+  position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; text-align:center; padding:14px; gap:7px; color:var(--bone-3);
+  font-size:12px;
+}
+.cam-hud{
+  position:absolute; left:7px; right:7px; bottom:7px; display:flex; justify-content:space-between;
+  gap:5px; pointer-events:none; flex-wrap:wrap;
+}
+.cam-badge{
+  background:rgba(10,12,15,.84); border:1px solid rgba(255,255,255,.14);
+  color:#f0ece3; padding:3px 7px; border-radius:4px;
+  font:500 10.5px/1.2 var(--mono); font-variant-numeric:tabular-nums;
+}
+.metric-grid{display:grid; grid-template-columns:1fr 1fr; gap:7px}
+.metric{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:7px 9px; display:flex; flex-direction:column; gap:2px;
+}
+.metric .k{font:500 9.5px/1 var(--mono); text-transform:uppercase; letter-spacing:.06em; color:var(--bone-3)}
+.metric .v{font:600 15px/1.2 var(--mono); color:var(--bone); font-variant-numeric:tabular-nums}
+.metric .s{font:400 10.5px/1.2 var(--sans); color:var(--bone-3)}
+
+.range-row{display:flex; flex-direction:column; gap:5px}
+.range-row label{display:flex; justify-content:space-between; font:500 11.5px/1 var(--mono); color:var(--bone-2)}
+input[type="range"]{width:100%; accent-color:var(--signal); cursor:pointer}
+
+/* ── optotype / test stage surfaces ── */
+.test-arena{
+  background:var(--optotype-bg); color:var(--optotype-fg);
+  border:1px solid var(--line-2); border-radius:10px;
+  min-height:270px; padding:24px 18px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:16px; position:relative; user-select:none;
+}
+.test-arena.dark-surface{background:#0b0d10; color:#f2eee6}
+.arena-meta{
+  position:absolute; top:10px; left:12px; right:12px;
+  display:flex; justify-content:space-between; gap:8px;
+  font:500 11px/1.2 var(--mono); color:rgba(16,18,20,.6);
+  pointer-events:none;
+}
+.test-arena.dark-surface .arena-meta{color:rgba(242,238,230,.55)}
+
+.dpad{
+  display:grid; grid-template-columns:repeat(3,64px); grid-template-rows:repeat(2,52px);
+  gap:8px; justify-content:center;
+}
+.dpad button{
+  background:var(--panel-3); border:1px solid var(--line-2); border-radius:8px;
+  font:600 18px/1 var(--mono); color:var(--bone);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+}
+.dpad button:hover{border-color:var(--signal); color:var(--signal)}
+.dpad button span{font-size:10px; font-weight:500; color:var(--bone-3)}
+.dpad .up{grid-column:2; grid-row:1}
+.dpad .left{grid-column:1; grid-row:2}
+.dpad .down{grid-column:2; grid-row:2}
+.dpad .right{grid-column:3; grid-row:2}
+
+.sloan-grid{
+  display:grid; grid-template-columns:repeat(5, minmax(46px, 1fr)); gap:8px; width:100%; max-width:380px;
+}
+.sloan-grid button{
+  height:48px; border-radius:7px; background:var(--panel-3); border:1px solid var(--line-2);
+  font:600 18px/1 var(--mono); color:var(--bone);
+}
+.sloan-grid button:hover{border-color:var(--signal); color:var(--signal)}
+
+.duochrome-box{
+  display:grid; grid-template-columns:1fr 1fr; width:100%; max-width:560px;
+  border-radius:10px; overflow:hidden; border:2px solid #111;
+}
+.duo-side{
+  min-height:210px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:20px; gap:10px; color:#0b0c0e;
+}
+.duo-red{background:#e23636}
+.duo-green{background:#29b658}
+
+.cal-card-wrap{
+  display:flex; justify-content:center; align-items:center; padding:18px;
+  background:var(--bg); border:1px dashed var(--line-2); border-radius:8px; overflow:hidden;
+}
+.cal-card{
+  background:linear-gradient(135deg,#20262e,#14181e);
+  border:2px solid var(--signal); border-radius:10px;
+  color:#e9e4d9; display:flex; flex-direction:column; justify-content:space-between;
+  padding:12px 14px; font:500 11px/1.3 var(--mono);
+  box-shadow:0 10px 28px rgba(0,0,0,.35);
+}
+.cal-chip{width:28px; height:22px; border-radius:4px; background:linear-gradient(135deg,#d9c89a,#9d8548)}
+
+.amsler-wrap{display:flex; flex-direction:column; align-items:center; gap:12px}
+#amsler-canvas{
+  border:2px solid var(--line-2); border-radius:6px; touch-action:none; cursor:crosshair;
+  max-width:100%; height:auto;
+}
+
+.insight-banner{
+  padding:12px 14px; border-radius:7px; border:1px solid var(--line);
+  background:var(--panel-2); font-size:13.5px; line-height:1.5;
+}
+.insight-banner.warn{border-color:color-mix(in oklab,var(--amber) 50%,var(--line)); background:var(--amber-dim)}
+.insight-banner.good{border-color:color-mix(in oklab,var(--sage) 50%,var(--line)); background:var(--sage-dim)}
+.insight-banner.signal{border-color:color-mix(in oklab,var(--signal) 50%,var(--line)); background:var(--signal-dim)}
+.insight-banner.ice{border-color:color-mix(in oklab,var(--ice) 50%,var(--line)); background:var(--ice-dim)}
+
+.hist-table-wrap{overflow-x:auto}
+table.hist{width:100%; border-collapse:collapse; font-size:12.5px}
+table.hist th,table.hist td{
+  text-align:left; padding:8px 10px; border-bottom:1px solid var(--line);
+  white-space:nowrap;
+}
+table.hist th{font:500 10.5px/1 var(--mono); text-transform:uppercase; letter-spacing:.06em; color:var(--bone-3)}
+table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
+.badge{
+  display:inline-flex; align-items:center; padding:2px 7px; border-radius:4px;
+  font:500 10.5px/1.3 var(--mono); border:1px solid var(--line-2); background:var(--panel-3); color:var(--bone-2);
+}
+.badge.contacts{border-color:color-mix(in oklab,var(--signal) 50%,var(--line)); color:var(--signal-2); background:var(--signal-dim)}
+.badge.glasses{border-color:color-mix(in oklab,var(--ice) 50%,var(--line)); color:var(--ice); background:var(--ice-dim)}
+.badge.bare{border-color:color-mix(in oklab,var(--sage) 50%,var(--line)); color:var(--sage); background:var(--sage-dim)}
+
+.compare-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px}
+.pane{display:none; flex-direction:column; gap:16px}
+.pane.active{display:flex}
+
+/* ── responsive phone / tablet layout ── */
+.mobile-tabs{display:none}
+@media (max-width:1080px){
+  .workspace{grid-template-columns:195px minmax(0,1fr); grid-template-rows:auto 1fr}
+  .tracker-rail{
+    grid-column:1 / -1; grid-row:1; border-left:0; border-bottom:1px solid var(--line);
+    flex-direction:row; flex-wrap:wrap; align-items:center; gap:10px; padding:10px 12px;
+  }
+  .tracker-rail .cam-box{width:155px; flex-shrink:0}
+  .tracker-rail .tracker-body{flex:1; min-width:220px; display:flex; flex-direction:column; gap:8px}
+}
+@media (max-width:740px){
+  #bar{gap:8px; padding:0 10px}
+  .crumb{display:none}
+  .bar-metrics .hide-sm{display:none}
+  .workspace{display:flex; flex-direction:column}
+  .nav-rail{display:none}
+  .mobile-tabs{
+    display:flex; overflow-x:auto; gap:6px; padding:8px 10px;
+    background:var(--bg); border-bottom:1px solid var(--line);
+    -webkit-overflow-scrolling:touch; scrollbar-width:none;
+  }
+  .mobile-tabs::-webkit-scrollbar{display:none}
+  .mobile-tabs button{
+    flex-shrink:0; padding:7px 11px; border-radius:6px;
+    font:500 12px/1 var(--mono); color:var(--bone-2);
+    background:var(--panel-2); border:1px solid var(--line);
+  }
+  .mobile-tabs button.active{background:var(--signal); border-color:var(--signal); color:#fff}
+  .stage{padding:14px 12px 24px}
+  .tracker-rail .cam-box{width:100%; aspect-ratio:16/9}
+  .dpad{grid-template-columns:repeat(3,72px); grid-template-rows:repeat(2,56px)}
+  .rx-input{width:156px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#stage">Skip to vision tests</a>
+
+<header id="bar">
+  <a class="brand" href="/">
+    <span class="bands" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <span>yrashk</span>
+  </a>
+  <nav class="crumb" aria-label="Breadcrumb">
+    <a href="/#app=projects">work</a><span aria-hidden="true">/</span><span class="cur">EyeLab</span>
+  </nav>
+  <div class="bar-metrics">
+    <span id="bar-dist" class="pill-stat" title="Current viewing distance used to scale optotypes">
+      <i class="dot"></i><span id="bar-dist-val">40 cm</span>
+    </span>
+    <span id="bar-wear" class="pill-stat hide-sm" title="Optical correction & camera frame detection">
+      <i class="dot"></i><span id="bar-wear-val">contacts</span>
+    </span>
+    <span id="bar-cal" class="pill-stat hide-sm" title="Physical screen pixel density calibration">
+      <i class="dot"></i><span id="bar-cal-val">est. px/mm</span>
+    </span>
+  </div>
+  <div class="tools">
+    <button id="theme-btn" type="button" title="Toggle dark/paper theme">theme</button>
+  </div>
+</header>
+
+<main id="app-shell">
+  <div class="win">
+    <div class="win-h">
+      <span class="ttl">EyeLab</span>
+      <span class="sub">/ model-based eye &amp; optics workbench · /eyelab/</span>
+      <span class="spacer"></span>
+      <button id="cam-toggle-top" class="btn sm primary" type="button">Enable AI Face &amp; Eye Scan</button>
+    </div>
+
+    <!-- Session context bar -->
+    <div class="ctx-bar" aria-label="Session context">
+      <div class="ctx-group">
+        <span class="ctx-label">Wearing</span>
+        <div class="seg" id="seg-wear" role="radiogroup" aria-label="Optical correction">
+          <button type="button" data-wear="contacts" class="active">Contacts</button>
+          <button type="button" data-wear="glasses">Glasses</button>
+          <button type="button" data-wear="bare">Bare eyes</button>
+        </div>
+      </div>
+      <div class="ctx-group" id="lens-type-group">
+        <span class="ctx-label">Lens</span>
+        <select id="lens-type-sel" class="sel-sm" aria-label="Lens optical type">
+          <option value="spherical">Spherical</option>
+          <option value="toric">Toric (Astig)</option>
+          <option value="multifocal">Multifocal</option>
+          <option value="monovision">Monovision</option>
+        </select>
+      </div>
+      <div class="ctx-group">
+        <span class="ctx-label">Eye</span>
+        <div class="seg" id="seg-eye" role="radiogroup" aria-label="Eye tested">
+          <button type="button" data-eye="OU" class="active">Both (OU)</button>
+          <button type="button" data-eye="OS">Left (OS)</button>
+          <button type="button" data-eye="OD">Right (OD)</button>
+        </div>
+      </div>
+      <div class="ctx-group">
+        <span class="ctx-label">Rx</span>
+        <input id="rx-note" class="rx-input" type="text" value="L -3.75 / R -4.25" aria-label="Prescription note" placeholder="L -3.75 / R -4.25">
+      </div>
+      <div class="ctx-group">
+        <span class="ctx-label">Age</span>
+        <input id="age-input" class="age-input" type="number" min="10" max="95" placeholder="—" aria-label="Age for accommodative norm">
+      </div>
+      <div class="ctx-group">
+        <span class="ctx-label">State</span>
+        <select id="fatigue-sel" class="sel-sm" aria-label="Eye fatigue or wear duration">
+          <option value="fresh">Fresh (&lt;2h)</option>
+          <option value="midday" selected>Mid-day (2–6h)</option>
+          <option value="late">Late wear (6h+)</option>
+          <option value="dry">Dry / strained</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Live Glasses / Lens Detection Mismatch Prompt -->
+    <div id="wear-mismatch-bar" role="status">
+      <span id="wear-mismatch-text">Camera frame detector noticed a mismatch with your Wearing tag.</span>
+      <div class="btn-row">
+        <button id="wear-mismatch-apply" class="btn sm primary" type="button">Switch Tag</button>
+        <button id="wear-mismatch-confirm" class="btn sm" type="button">Keep Current</button>
+      </div>
+    </div>
+
+    <!-- Mobile horizontal tabs -->
+    <nav class="mobile-tabs" id="mobile-tabs" aria-label="Vision tests">
+      <button type="button" data-tab="expert" class="active">Expert AI</button>
+      <button type="button" data-tab="calibrate">Setup</button>
+      <button type="button" data-tab="acuity">Acuity</button>
+      <button type="button" data-tab="focus">Near Focus</button>
+      <button type="button" data-tab="duochrome">Red/Green</button>
+      <button type="button" data-tab="astigmatism">Astigmatism</button>
+      <button type="button" data-tab="contrast">Contrast &amp; Tear</button>
+      <button type="button" data-tab="amsler">Grid &amp; Double</button>
+      <button type="button" data-tab="trainer">Eye Trainer</button>
+      <button type="button" data-tab="history">History</button>
+      <button type="button" data-tab="science">Science</button>
+    </nav>
+
+    <div class="workspace">
+      <!-- Desktop left nav -->
+      <aside class="nav-rail" id="desktop-nav" aria-label="Vision tests">
+        <div class="nav-sec">Expert System</div>
+        <button type="button" class="nav-btn active" data-tab="expert"><span>Expert Triage &amp; AI</span><span class="tag">Start</span></button>
+        <button type="button" class="nav-btn" data-tab="calibrate"><span>Screen &amp; Cam Setup</span><span class="tag">Cal</span></button>
+
+        <div class="nav-sec">Test Battery</div>
+        <button type="button" class="nav-btn" data-tab="acuity"><span>Near Acuity</span><span class="tag">LogMAR</span></button>
+        <button type="button" class="nav-btn" data-tab="focus"><span>Near Focus &amp; NPA</span><span class="tag">Diopters</span></button>
+        <button type="button" class="nav-btn" data-tab="duochrome"><span>Red / Green Balance</span><span class="tag">Over-Rx</span></button>
+        <button type="button" class="nav-btn" data-tab="astigmatism"><span>Astigmatism Fan</span><span class="tag">Axis</span></button>
+        <button type="button" class="nav-btn" data-tab="contrast"><span>Contrast &amp; Tear Film</span><span class="tag">Dry Eye</span></button>
+        <button type="button" class="nav-btn" data-tab="amsler"><span>Amsler &amp; Doubling</span><span class="tag">Binoc</span></button>
+
+        <div class="nav-sec">Training &amp; Rehab</div>
+        <button type="button" class="nav-btn" data-tab="trainer"><span>Eye Trainer</span><span class="tag">Drills</span></button>
+
+        <div class="nav-sec">Data &amp; Reference</div>
+        <button type="button" class="nav-btn" data-tab="history"><span>History &amp; Compare</span><span class="tag" id="hist-count">0</span></button>
+        <button type="button" class="nav-btn" data-tab="science"><span>Science &amp; Limits</span><span class="tag">Info</span></button>
+      </aside>
+
+      <!-- Center test stage -->
+      <section class="stage" id="stage" aria-live="polite">
+
+        <!-- 0. EXPERT TRIAGE & DIAGNOSTIC ENGINE -->
+        <div class="pane active" id="pane-expert">
+          <div>
+            <h1 class="h1-stage">Expert Triage &amp; Model-Based EyeLab</h1>
+            <p class="lede">Select what you are experiencing. The expert system builds a tailored test protocol, adjusts optical math for contacts vs. glasses, and synthesizes your measurements + on-device face/iris telemetry into ranked optical hypotheses.</p>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>1 · Select Your Symptom Profile</span>
+              <span id="active-profile-tag" style="color:var(--signal-2)">Contacts Near-Focus</span>
+            </div>
+            <div class="profile-grid" id="profile-grid"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>2 · Recommended Protocol &amp; Next Best Test</span>
+              <span id="protocol-progress" style="color:var(--sage)">0 / 5 done</span>
+            </div>
+            <div id="next-test-advisor" class="insight-banner signal"></div>
+            <div class="step-pills" id="protocol-pills"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>3 · Optical Physics Adjustment (Active Correction)</span>
+              <span id="optics-adj-badge" style="color:var(--ice)">—</span>
+            </div>
+            <div id="optics-model-box" style="font:400 13px/1.55 var(--sans);color:var(--bone-2)"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>4 · Live Diagnostic Hypothesis Engine</span>
+              <span id="hyp-count-label" style="color:var(--bone-3)">Updates after each test</span>
+            </div>
+            <div id="hypotheses-list" style="display:flex;flex-direction:column;gap:8px"></div>
+          </div>
+        </div>
+
+        <!-- 1. CALIBRATION & SETUP -->
+        <div class="pane" id="pane-calibrate">
+          <div>
+            <h1 class="h1-stage">Screen &amp; Face Distance Setup</h1>
+            <p class="lede">Accurate optotypes require two physical parameters: your screen's pixel density (<strong>px/mm</strong>) and your live <strong>viewing distance</strong>. Everything runs 100% locally in your browser.</p>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>Step 1 · Physical Screen Calibration (Credit Card Method)</span>
+              <span id="cal-pxmm-label" style="color:var(--signal-2)">—</span>
+            </div>
+            <p style="margin:0;color:var(--bone-2);font-size:13px">Hold any standard credit card, ID, or transit card (<strong>85.6 mm × 54.0 mm</strong>) flat against your screen. Drag the slider until the card below matches its exact physical width.</p>
+            <div class="cal-card-wrap">
+              <div class="cal-card" id="cal-card" style="width:320px;height:202px">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <div class="cal-chip"></div>
+                  <span>ISO 7810 ID-1</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;color:var(--bone-3)">
+                  <span>85.60 mm</span>
+                  <span>53.98 mm</span>
+                </div>
+              </div>
+            </div>
+            <div class="range-row">
+              <label for="cal-slider"><span>Card width on screen</span><span id="cal-slider-val">320 px</span></label>
+              <input id="cal-slider" type="range" min="160" max="620" step="1" value="320">
+            </div>
+            <div class="btn-row">
+              <button id="cal-save-btn" class="btn primary" type="button">Save Screen Calibration</button>
+              <button id="cal-reset-btn" class="btn sm" type="button">Use Device Estimate</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>Step 2 · Face, Iris &amp; Glasses Camera Calibration</span>
+              <span id="cam-cal-status" style="color:var(--bone-3)">Default FOV</span>
+            </div>
+            <p style="margin:0;color:var(--bone-2);font-size:13px">On-device <strong>MediaPipe Face Landmarker</strong> tracks 478 facial landmarks and both irises (average human iris width <strong>11.7 mm</strong>) to measure viewing distance, blink rate, squint, head tilt, and glasses frame presence. For ±2 cm accuracy, enable the camera, sit at a known distance (e.g. <strong>40 cm</strong>), and click calibrate.</p>
+            <div class="btn-row">
+              <button id="cam-cal-30" class="btn sm" type="button">Calibrate at 30 cm (phone)</button>
+              <button id="cam-cal-40" class="btn sm" type="button">Calibrate at 40 cm</button>
+              <button id="cam-cal-50" class="btn sm" type="button">Calibrate at 50 cm</button>
+              <button id="cam-cal-clear" class="btn sm" type="button">Reset Camera Cal</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. NEAR ACUITY (ADAPTIVE LOGMAR) -->
+        <div class="pane" id="pane-acuity">
+          <div>
+            <h1 class="h1-stage">Adaptive Near Visual Acuity</h1>
+            <p class="lede">2-down / 1-up psychophysical staircase scaling optotypes in real time to your viewing distance. Captures LogMAR, Snellen equivalent, response latency (focusing effort), and involuntary squinting.</p>
+          </div>
+
+          <div class="btn-row">
+            <div class="seg" id="seg-opto">
+              <button type="button" data-opto="E" class="active">Tumbling E (Arrows / Touch)</button>
+              <button type="button" data-opto="sloan">Sloan Letters</button>
+            </div>
+            <button id="acuity-start" class="btn primary" type="button">Start Acuity Test</button>
+          </div>
+
+          <div class="test-arena" id="acuity-arena">
+            <div class="arena-meta">
+              <span id="acuity-trial-info">Ready · 2-down / 1-up staircase</span>
+              <span id="acuity-size-info">—</span>
+            </div>
+            <div id="acuity-display" style="display:flex;align-items:center;justify-content:center;min-height:150px">
+              <span style="font:500 14px/1.4 var(--mono);color:rgba(16,18,20,.65);text-align:center">Press <strong>Start Acuity Test</strong><br>Use arrow keys / WASD or buttons below</span>
+            </div>
+          </div>
+
+          <div id="acuity-controls-E" style="display:flex;flex-direction:column;align-items:center;gap:10px">
+            <div class="dpad" aria-label="Direction of the E opening">
+              <button type="button" class="up" data-dir="up">↑<span>W</span></button>
+              <button type="button" class="left" data-dir="left">←<span>A</span></button>
+              <button type="button" class="down" data-dir="down">↓<span>S</span></button>
+              <button type="button" class="right" data-dir="right">→<span>D</span></button>
+            </div>
+            <button type="button" id="acuity-cant-see" class="btn sm">Can't resolve / Guess</button>
+          </div>
+
+          <div id="acuity-controls-sloan" style="display:none;flex-direction:column;align-items:center;gap:10px">
+            <div class="sloan-grid" id="sloan-buttons"></div>
+            <button type="button" id="acuity-cant-see-sloan" class="btn sm">Can't resolve</button>
+          </div>
+
+          <div id="acuity-result" class="insight-banner" style="display:none"></div>
+          <svg id="acuity-trace" viewBox="0 0 420 90" style="display:none;width:100%;max-width:520px;height:90px;background:var(--panel-2);border:1px solid var(--line);border-radius:7px"></svg>
+        </div>
+
+        <!-- 3. NEAR POINT OF ACCOMMODATION & FOCUS LOCK -->
+        <div class="pane" id="pane-focus">
+          <div>
+            <h1 class="h1-stage">Near Point of Focus &amp; Refocus Latency</h1>
+            <p class="lede">Measures why text refuses to lock in up close: your <strong>Near Point of Accommodation (NPA)</strong> in cm &amp; Diopters (compared against Hofstetter's age norm if age is entered), plus <strong>Far-to-Near Refocus Time</strong>.</p>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>Test A · Push-Up Near Point (NPA)</span>
+              <span id="npa-live-cm" style="color:var(--signal-2)">—</span>
+            </div>
+            <p style="margin:0;color:var(--bone-2);font-size:13px">Start at ~50 cm so the crisp micro-text below is clear. Slowly move closer to the screen (or bring your phone closer). The instant the fine text blurs, shimmers, or refuses to stay crisp, tap <strong>Mark Blur Point</strong> (or press <kbd>Space</kbd>). Take 3 samples.</p>
+            <div class="test-arena" id="npa-arena" style="min-height:200px">
+              <div class="arena-meta">
+                <span>Micro-Text Accommodation Target</span>
+                <span id="npa-target-pt">6pt &amp; 8pt calibrated</span>
+              </div>
+              <div id="npa-text-block" style="max-width:460px;text-align:left;line-height:1.45">
+                <div style="font-family:var(--serif);font-size:15px;margin-bottom:8px;letter-spacing:.01em">The optical center of a minus contact lens sits directly on the cornea, increasing near accommodative demand.</div>
+                <div id="npa-fine-1" style="font-family:var(--sans);font-size:11px;margin-bottom:6px">8pt: Crisp edges on letters like e, a, s, c, 8, 6, 9 reveal whether accommodation is locked or lagging behind the text plane.</div>
+                <div id="npa-fine-2" style="font-family:var(--mono);font-size:9px;letter-spacing:.02em">6pt: 0123456789 · H K N O R S V Z · focus lock check · |||| ≡≡≡≡</div>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button id="npa-mark-btn" class="btn primary lg" type="button">Mark Blur Point (Space)</button>
+              <button id="npa-save-btn" class="btn sage" type="button" disabled>Save NPA Session</button>
+              <button id="npa-clear-btn" class="btn sm" type="button">Clear Samples</button>
+            </div>
+            <div id="npa-samples" style="font:500 12px/1.5 var(--mono);color:var(--bone-2)">No samples yet.</div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>Test B · Far-to-Near Refocus Speed (Accommodative Facility)</span>
+              <span id="refocus-val" style="color:var(--ice)">—</span>
+            </div>
+            <p style="margin:0;color:var(--bone-2);font-size:13px">Look at an object across the room (3+ meters away) until sharp. Click <strong>Start Timer</strong>, then immediately look back at the fine text above and click <strong>Locked Sharp!</strong> the moment it snaps into crisp focus.</p>
+            <div class="btn-row">
+              <button id="refocus-btn" class="btn primary" type="button">Start Far → Near Timer</button>
+              <span id="refocus-log" style="font:500 12px/1.4 var(--mono);color:var(--bone-2)"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. DUOCHROME (RED-GREEN OVER-MINUS CHECK) -->
+        <div class="pane" id="pane-duochrome">
+          <div>
+            <h1 class="h1-stage">Red / Green Duochrome Balance</h1>
+            <p class="lede">Screens for <strong>over-minused</strong> contacts or glasses. Green wavelengths focus slightly in front of red; if black rings look sharper on green, the lens may be too strong for this distance, forcing extra focusing effort.</p>
+          </div>
+
+          <div class="test-arena dark-surface" style="min-height:280px">
+            <div class="arena-meta">
+              <span id="duo-trial-meta">Trial 1 of 3 · Look naturally without squinting</span>
+              <span>Chromatic balance</span>
+            </div>
+            <div class="duochrome-box" id="duo-box">
+              <div class="duo-side duo-red" id="duo-left-panel"></div>
+              <div class="duo-side duo-green" id="duo-right-panel"></div>
+            </div>
+          </div>
+
+          <div class="btn-row" style="justify-content:center">
+            <button type="button" class="btn lg" data-duo="red" style="border-color:#e23636">Red side is sharper</button>
+            <button type="button" class="btn lg" data-duo="equal">Both look equal</button>
+            <button type="button" class="btn lg" data-duo="green" style="border-color:#29b658">Green side is sharper</button>
+          </div>
+
+          <div id="duo-result" class="insight-banner" style="display:none"></div>
+          <p style="margin:0;font-size:12px;color:var(--bone-3)">Tip: Disable Night Shift / True Tone / warm screen filters during this test so red and green remain balanced.</p>
+        </div>
+
+        <!-- 5. ASTIGMATISM SUNBURST FAN -->
+        <div class="pane" id="pane-astigmatism">
+          <div>
+            <h1 class="h1-stage">Astigmatism Meridian Fan</h1>
+            <p class="lede">Test one eye at a time (select <strong>Left (OS)</strong> or <strong>Right (OD)</strong> above). Uncorrected astigmatism or a rotated toric contact lens makes specific spoke angles look darker or crisper than perpendicular ones.</p>
+          </div>
+
+          <div class="test-arena" style="min-height:330px">
+            <div class="arena-meta">
+              <span>Tap any axis that looks darker or sharper</span>
+              <span id="astig-selected-label">None selected</span>
+            </div>
+            <svg id="astig-svg" viewBox="0 0 320 320" width="300" height="300" style="max-width:100%;height:auto;cursor:pointer" aria-label="Astigmatism clock dial"></svg>
+          </div>
+
+          <div class="btn-row" style="justify-content:center">
+            <button id="astig-equal-btn" class="btn sage" type="button">All Lines Equally Sharp</button>
+            <button id="astig-save-btn" class="btn primary" type="button">Save Selected Axis</button>
+            <button id="astig-clear-btn" class="btn sm" type="button">Clear</button>
+          </div>
+          <div id="astig-result" class="insight-banner" style="display:none"></div>
+        </div>
+
+        <!-- 6. CONTRAST SENSITIVITY & TEAR-FILM BREAKUP -->
+        <div class="pane" id="pane-contrast">
+          <div>
+            <h1 class="h1-stage">Contrast Sensitivity &amp; Tear-Film Stability</h1>
+            <p class="lede">Contact lens dehydration and tear-film breakup often leave high-contrast letters readable while making screen text shimmer, wash out, or feel unfocusable seconds after blinking.</p>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>Test A · Blink-to-Blur (Tear Stability Timer)</span>
+              <span id="tear-timer-val" style="color:var(--signal-2)">0.0 s</span>
+            </div>
+            <p style="margin:0;color:var(--bone-2);font-size:13px">Blink comfortably once, press <strong>Start Stare</strong>, and stare at the letters below without blinking. Tap <strong>Blurred / Blinked!</strong> when text hazes or you blink (Face Scan also auto-stops on blink).</p>
+            <div class="test-arena" style="min-height:130px;padding:16px">
+              <div style="font:500 13px/1.5 var(--mono);text-align:center;max-width:400px">
+                <div style="font-size:11px;letter-spacing:.08em;margin-bottom:4px">STARE AT THE CENTER LETTER WITHOUT BLINKING</div>
+                <div style="font-size:20px;font-weight:600;letter-spacing:.18em">H K N <span style="color:#d9481f">O</span> R S V</div>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button id="tear-btn" class="btn primary" type="button">Start Stare Timer</button>
+              <span id="tear-status" style="font:500 12px/1.4 var(--mono);color:var(--bone-2)"></span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>Test B · Low-Contrast Threshold (Pelli-Robson Style)</span>
+              <span id="cs-status" style="color:var(--ice)">Ready</span>
+            </div>
+            <div class="test-arena" id="cs-arena" style="min-height:165px">
+              <div class="arena-meta">
+                <span id="cs-trial-info">Press Start Contrast Test</span>
+                <span id="cs-contrast-info">—</span>
+              </div>
+              <div id="cs-display" style="font:700 58px/1 var(--mono);letter-spacing:.14em">—</div>
+            </div>
+            <div class="btn-row" style="justify-content:center">
+              <button id="cs-start-btn" class="btn primary" type="button">Start Contrast Test</button>
+            </div>
+            <div class="sloan-grid" id="cs-buttons" style="margin:0 auto;display:none"></div>
+            <div id="cs-result" class="insight-banner" style="display:none"></div>
+          </div>
+        </div>
+
+        <!-- 7. AMSLER GRID & DOUBLING CHECK -->
+        <div class="pane" id="pane-amsler">
+          <div>
+            <h1 class="h1-stage">Amsler Grid &amp; Ghosting / Doubling Check</h1>
+            <p class="lede">Screen for central visual distortion (one eye at a time) and distinguish monocular optical ghosting from binocular convergence doubling.</p>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>Amsler Grid</span>
+              <span id="amsler-marks-count" style="color:var(--bone-3)">0 marks</span>
+            </div>
+            <p style="margin:0;color:var(--bone-2);font-size:13px">Cover one eye. Focus strictly on the center dot at ~35 cm. Tap or drag on the grid to mark any wavy, blurry, or missing areas.</p>
+            <div class="amsler-wrap">
+              <canvas id="amsler-canvas" width="360" height="360"></canvas>
+              <div class="btn-row">
+                <button id="amsler-clean-btn" class="btn sage" type="button">Grid Looks Completely Straight</button>
+                <button id="amsler-save-btn" class="btn primary" type="button">Save Marked Areas</button>
+                <button id="amsler-clear-btn" class="btn sm" type="button">Clear Marks</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span>Monocular Ghosting vs Binocular Doubling</span></div>
+            <p style="margin:0;color:var(--bone-2);font-size:13px">Look at the high-contrast text below with <strong>both eyes</strong>, then close <strong>Left</strong>, then close <strong>Right</strong>:</p>
+            <div class="test-arena dark-surface" style="min-height:110px;padding:14px">
+              <div style="font:600 22px/1.35 var(--sans);letter-spacing:.03em;text-align:center">Reading crisp white text on dark</div>
+              <div style="font:500 13px/1.4 var(--mono);color:#c8c4bc;text-align:center">0123456789 · abcdefghijklmnopqrstuvwxyz</div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn sm" data-dbl="none">Single &amp; crisp</button>
+              <button type="button" class="btn sm" data-dbl="monocular">Ghosted even with 1 eye closed</button>
+              <button type="button" class="btn sm" data-dbl="binocular">Doubled with 2 eyes, clean with 1 eye</button>
+            </div>
+            <div id="dbl-result" class="insight-banner" style="display:none"></div>
+          </div>
+        </div>
+
+        <!-- 8. HISTORY & COMPARISON -->
+        <div class="pane" id="pane-history">
+          <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px">
+            <div>
+              <h1 class="h1-stage">Measurement Log &amp; A/B Comparison</h1>
+              <p class="lede">Stored locally in <code>localStorage</code>. Contacts, Glasses, and Bare Eyes are segmented automatically so you can compare exact deltas and export a report for your optometrist.</p>
+            </div>
+            <div class="btn-row">
+              <button id="export-md-btn" class="btn primary sm" type="button">Copy Optometrist Report</button>
+              <button id="export-json-btn" class="btn sm" type="button">Export JSON</button>
+              <label class="btn sm" style="cursor:pointer">Import JSON<input id="import-json-input" type="file" accept="application/json" style="display:none"></label>
+              <button id="clear-hist-btn" class="btn danger sm" type="button">Clear All</button>
+            </div>
+          </div>
+
+          <div class="compare-grid" id="compare-cards"></div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>Recorded Measurements</span>
+              <div class="btn-row">
+                <select id="hist-filter-wear" class="sel-sm" aria-label="Filter by correction">
+                  <option value="all">All corrections</option>
+                  <option value="contacts">Contacts</option>
+                  <option value="glasses">Glasses</option>
+                  <option value="bare">Bare eyes</option>
+                </select>
+                <select id="hist-filter-eye" class="sel-sm" aria-label="Filter by eye">
+                  <option value="all">All eyes</option>
+                  <option value="OU">Both (OU)</option>
+                  <option value="OS">Left (OS)</option>
+                  <option value="OD">Right (OD)</option>
+                </select>
+              </div>
+            </div>
+            <div class="hist-table-wrap">
+              <table class="hist">
+                <thead>
+                  <tr><th>Time</th><th>Test</th><th>Wearing</th><th>Eye</th><th>Dist</th><th>Result</th><th>AI Telemetry</th><th></th></tr>
+                </thead>
+                <tbody id="hist-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 9. SCIENCE & LIMITS -->
+        <div class="pane" id="pane-science">
+          <div>
+            <h1 class="h1-stage">Vision Science, Optical Adjustments &amp; Camera Limits</h1>
+            <p class="lede">What is optically happening when near text won't lock in, how this lab adjusts for glasses vs. contacts, and what a browser camera can and cannot see.</p>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span>Why near focusing is harder in -3.75 / -4.25 contact lenses than in glasses</span></div>
+            <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:7px;color:var(--bone-2);font-size:13.5px">
+              <li><strong>Higher Accommodative Demand (Vertex Distance):</strong> Minus spectacles sit ~12 mm in front of the cornea, reducing effective near focusing effort. Contact lenses sit directly on the cornea (vertex distance = 0 mm), so a -4.00 D myope must accommodate roughly <strong>0.3–0.5 D more</strong> at phone/laptop distance in contacts than in glasses of the same distance Rx.</li>
+              <li><strong>Loss of Base-In Prism Relief:</strong> Looking inward through minus glasses induces helpful base-in prism that eases eye convergence. Contact lenses move with the eye and provide zero prism relief, increasing convergence + accommodative lag.</li>
+              <li><strong>Spectacle Minification Adjustment (Camera):</strong> When wearing minus glasses, your lenses optically minify your irises by ~4–6% to the webcam. EyeLab parses your Rx and automatically compensates the iris-based distance estimate when <em>Wearing = Glasses</em>.</li>
+              <li><strong>Over-Minusing &amp; Early Presbyopia:</strong> Even a -0.25 D to -0.50 D over-correction feels sharp at distance in a dark exam lane but forces continuous ciliary effort at 35–60 cm.</li>
+              <li><strong>Tear-Film Breakup:</strong> Screen use drops blink rate from ~15–20/min to 5–7/min. Soft contacts split the tear film; micro-drying scatters text edges seconds after a blink.</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span>What the on-device AI model CAN and CANNOT measure</span></div>
+            <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:7px;color:var(--bone-2);font-size:13.5px">
+              <li><strong>CAN measure:</strong> Real-time viewing distance (via 11.7 mm iris diameter + vertex minification compensation), glasses frame presence (nose-bridge/orbital edge &amp; specular detection), blink rate (blinks/min), involuntary squinting (pinhole compensation), and head tilt/alignment.</li>
+              <li><strong>CANNOT directly see contact lenses or image your retina:</strong> Soft contact lenses are optically clear on a webcam, so the app detects glasses frames and asks you to confirm <em>Contacts</em> vs <em>Bare Eyes</em>. Standard front-facing cameras also <strong>cannot image the retina</strong> (retinal imaging requires coaxial illumination and an ophthalmoscope/fundus lens or clinical OCT).</li>
+              <li><strong>Clinical Disclaimer:</strong> This lab is a quantitative self-tracking &amp; screening workbench, not a medical diagnosis. Seek prompt in-person eye care for sudden vision loss, new flashes/floaters, eye pain, or sudden double vision.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 10. EYE TRAINER -->
+        <div class="pane" id="pane-trainer">
+          <div>
+            <h1 class="h1-stage">Evidence-Based Eye Trainer</h1>
+            <p class="lede">Targeted orthoptic and ergonomic drills with live MediaPipe eye/head feedback. <strong>Optical reality check:</strong> a flat screen cannot optically simulate infinity (light still focuses at 40–50 cm), so true lens relaxation pairs this screen with a real distant target (&ge; 6 m away), while on-screen drills train blink completeness, pursuit/saccades, and vergence relaxation.</p>
+          </div>
+
+          <!-- Drill 1: Far-Near Accommodative Rock -->
+          <div class="card">
+            <div class="card-title">
+              <span>Drill 1 · Real-World Far &harr; Near Accommodative Rock (Hart Chart)</span>
+              <span id="rock-status" style="color:var(--signal-2)">0 cycles</span>
+            </div>
+            <p style="margin:0;color:var(--bone-2);font-size:13px">Pick a real distant object across the room or out a window (&ge; 6 m / 20 ft away). Alternate focusing cleanly on the <strong>far object</strong> (relaxes ciliary muscle to ~0 D) and the <strong>crisp near letters below</strong>. Tap <strong>Next Phase</strong> each time focus locks sharp.</p>
+            <div class="test-arena" id="rock-arena" style="min-height:150px">
+              <div class="arena-meta">
+                <span id="rock-phase-label">Ready · 10-cycle accommodative facility drill</span>
+                <span id="rock-timer">0.0 s</span>
+              </div>
+              <div id="rock-cue" style="text-align:center">
+                <div id="rock-prompt" style="font:600 18px/1.3 var(--sans);color:#101214">Press Start Rock Drill</div>
+                <div id="rock-letters" style="font:700 22px/1.4 var(--mono);letter-spacing:.22em;margin-top:8px;color:#101214">H K N O R</div>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button id="rock-btn" class="btn primary" type="button">Start Far &harr; Near Drill</button>
+              <button id="rock-stop-btn" class="btn sm" type="button" style="display:none">Finish &amp; Save</button>
+            </div>
+          </div>
+
+          <!-- Drill 2: Camera-Verified Full-Blink Rehab -->
+          <div class="card">
+            <div class="card-title">
+              <span>Drill 2 · Full-Blink &amp; Tear-Film Rehab Coach</span>
+              <span id="blink-coach-count" style="color:var(--sage)">0 / 10 full blinks</span>
+            </div>
+            <p style="margin:0;color:var(--bone-2);font-size:13px">Screen staring causes incomplete blinks (50–70% closure), drying contact lenses. Practice 10 slow, complete blinks: <strong>Close &rarr; Gentle Squeeze (1s) &rarr; Open</strong>. With AI Scan active, MediaPipe verifies full eyelid closure (&gt; 68%).</p>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <div style="display:flex;justify-content:space-between;font:500 11.5px/1 var(--mono);color:var(--bone-2)">
+                <span id="blink-coach-cue">Ready · Enable AI Scan for auto-verification or tap manually</span>
+                <span id="blink-closure-pct">0% closure</span>
+              </div>
+              <div class="hyp-bar-track" style="height:10px"><div id="blink-closure-bar" class="hyp-bar-fill sage" style="width:0%"></div></div>
+            </div>
+            <div class="btn-row">
+              <button id="blink-coach-start" class="btn primary" type="button">Start 10-Blink Set</button>
+              <button id="blink-coach-tap" class="btn sm" type="button" style="display:none">Log Manual Full Blink</button>
+            </div>
+          </div>
+
+          <!-- Drill 3: Smooth Pursuit & Saccades with Head-Still Tracking -->
+          <div class="card">
+            <div class="card-title">
+              <span>Drill 3 · Smooth Pursuit &amp; Saccades (Head-Still AI Check)</span>
+              <span id="pursuit-head-badge" style="color:var(--ice)">Head check: ready</span>
+            </div>
+            <p style="margin:0;color:var(--bone-2);font-size:13px">Follow the orange target smoothly with <strong>eyes only</strong> while keeping your head still. If AI Scan is enabled, EyeLab monitors head tilt/turn and flags head movement.</p>
+            <div class="btn-row">
+              <div class="seg" id="seg-pursuit">
+                <button type="button" data-pmode="horiz" class="active">Horizontal</button>
+                <button type="button" data-pmode="infinity">Figure-8 (&infin;)</button>
+                <button type="button" data-pmode="circle">Circle</button>
+                <button type="button" data-pmode="saccade">Saccade Jumps</button>
+              </div>
+              <button id="pursuit-toggle" class="btn primary sm" type="button">Start 30s Drill</button>
+            </div>
+            <canvas id="pursuit-canvas" width="560" height="220" style="width:100%;height:auto;border-radius:8px;border:1px solid var(--line-2);background:#0b0d10"></canvas>
+          </div>
+
+          <!-- Drill 4: Vergence Relaxation / Free-Fusion Stereogram -->
+          <div class="card">
+            <div class="card-title">
+              <span>Drill 4 · Vergence Relaxation (Parallel Free-Fusion)</span>
+              <span id="verg-sep-label" style="color:var(--amber)">45 mm</span>
+            </div>
+            <p style="margin:0;color:var(--bone-2);font-size:13px">Relaxes near convergence spasm (especially helpful in minus contacts). Look <em>through</em> the screen as if gazing at a far wall until the two rings merge into a <strong>3rd center ring</strong> showing <strong>both</strong> the top and bottom ticks (anti-suppression check).</p>
+            <div class="test-arena dark-surface" style="min-height:170px">
+              <div class="arena-meta">
+                <span>Parallel viewing relaxes convergence</span>
+                <span id="verg-prism-est">~11 &Delta; divergence</span>
+              </div>
+              <svg id="verg-svg" viewBox="0 0 500 130" style="width:100%;max-width:500px;height:130px"></svg>
+            </div>
+            <div class="range-row">
+              <label for="verg-slider"><span>Ring separation (start smaller, widen as eyes relax)</span><span id="verg-slider-val">45 mm</span></label>
+              <input id="verg-slider" type="range" min="25" max="65" step="1" value="45">
+            </div>
+            <div class="btn-row">
+              <button id="verg-save-btn" class="btn sage sm" type="button">Log Successful Fusion</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right rail: Live Face, Iris & Glasses AI Telemetry -->
+      <aside class="tracker-rail" aria-label="Face and eye tracking telemetry">
+        <div class="cam-box">
+          <video id="cam-video" playsinline muted autoplay></video>
+          <canvas id="cam-canvas"></canvas>
+          <div class="cam-placeholder" id="cam-placeholder">
+            <strong style="color:var(--bone-2)">AI Face &amp; Iris Model Off</strong>
+            <span>Runs locally (MediaPipe 478-pt mesh) for live distance, glasses frame detection, blink rate &amp; squint.</span>
+          </div>
+          <div class="cam-hud">
+            <span class="cam-badge" id="hud-dist">Manual: 40 cm</span>
+            <span class="cam-badge" id="hud-pose">No face</span>
+          </div>
+        </div>
+
+        <div class="tracker-body" style="display:flex;flex-direction:column;gap:9px">
+          <div class="btn-row">
+            <button id="cam-toggle-btn" class="btn primary sm" style="flex:1" type="button">Start AI Scan</button>
+            <button id="cam-mesh-btn" class="btn sm" type="button" title="Toggle iris &amp; eyelid overlay">Overlay: On</button>
+          </div>
+
+          <div class="metric-grid">
+            <div class="metric">
+              <span class="k">Distance</span>
+              <span class="v" id="m-dist">40 cm</span>
+              <span class="s" id="m-dist-src">manual slider</span>
+            </div>
+            <div class="metric">
+              <span class="k">Frames / Lens</span>
+              <span class="v" id="m-glasses" style="font-size:13px">—</span>
+              <span class="s" id="m-glasses-sub">cam detector</span>
+            </div>
+            <div class="metric">
+              <span class="k">Blink Rate</span>
+              <span class="v" id="m-blink">—</span>
+              <span class="s" id="m-blink-sub">target 12–20/m</span>
+            </div>
+            <div class="metric">
+              <span class="k">Squint / Tilt</span>
+              <span class="v" id="m-squint">—</span>
+              <span class="s" id="m-tilt-sub">relaxed · 0°</span>
+            </div>
+          </div>
+
+          <div class="range-row">
+            <label for="manual-dist">
+              <span>Manual Distance Fallback</span>
+              <span id="manual-dist-val">40 cm</span>
+            </label>
+            <input id="manual-dist" type="range" min="18" max="90" step="1" value="40">
+            <div class="btn-row">
+              <button type="button" class="btn sm" data-preset-dist="30">Phone 30cm</button>
+              <button type="button" class="btn sm" data-preset-dist="50">Laptop 50cm</button>
+              <button type="button" class="btn sm" data-preset-dist="65">Monitor 65cm</button>
+            </div>
+          </div>
+
+          <div id="cam-error" style="display:none;font:500 11.5px/1.4 var(--mono);color:var(--danger);background:var(--danger-dim);padding:8px 10px;border-radius:6px"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<script type="module">
+/* ============================================================================
+ * EyeLab — On-Device ML (MediaPipe 478-pt Face/Iris + Glasses Frame CV),
+ * Optical Vertex-Distance Math, Psychophysical Tests & Expert Hypothesis Engine
+ * ========================================================================== */
+
+const STORE_CAL = 'yr-vision-cal-v1';
+const STORE_HIST = 'yr-vision-history-v1';
+const STORE_CTX = 'yr-vision-ctx-v1';
+const CARD_MM = 85.6;          // ISO/IEC 7810 ID-1 credit card width
+const IRIS_MM = 11.7;          // Human horizontal visible iris diameter (HVID)
+const SLOAN = ['C','D','H','K','N','O','R','S','V','Z'];
+const DIRS = ['up','right','down','left'];
+const DIR_ROT = { right:0, down:90, left:180, up:270 };
+
+const PROFILES = [
+  {
+    id: 'contacts-near',
+    tag: 'Primary · Myopia + Contacts',
+    title: 'Near text won\'t lock in (Contacts)',
+    sub: 'Blurry or unfocusable phone/laptop text, especially worse in contact lenses.',
+    steps: ['calibrate', 'focus', 'duochrome', 'acuity', 'contrast', 'astigmatism'],
+  },
+  {
+    id: 'general-check',
+    tag: 'General Baseline',
+    title: 'Full Functional Vision Checkup',
+    sub: 'Balanced near acuity, chromatic balance, astigmatism, contrast, and central grid.',
+    steps: ['calibrate', 'acuity', 'duochrome', 'astigmatism', 'contrast', 'amsler'],
+  },
+  {
+    id: 'strain-dry',
+    tag: 'Digital Strain',
+    title: 'Shimmering, Dryness & Screen Fatigue',
+    sub: 'Text degrades after staring, eye fatigue, or contact lens dehydration.',
+    steps: ['contrast', 'focus', 'acuity', 'amsler'],
+  },
+  {
+    id: 'ghost-double',
+    tag: 'Astigmatism / Vergence',
+    title: 'Ghosted, Shadowed or Doubled Text',
+    sub: 'Separates monocular astigmatic ghosting from binocular convergence strain.',
+    steps: ['astigmatism', 'amsler', 'focus', 'acuity'],
+  },
+  {
+    id: 'presbyopia',
+    tag: 'Age 40+ / Reading',
+    title: 'Near Reading & Presbyopia Curve',
+    sub: 'Measures accommodative amplitude (Diopters) vs age norm and refocus speed.',
+    steps: ['calibrate', 'focus', 'acuity', 'duochrome'],
+  },
+  {
+    id: 'macular',
+    tag: 'Central Field',
+    title: 'Central Distortion & Contrast Screen',
+    sub: 'Monocular Amsler grid, contrast sensitivity, and LogMAR acuity.',
+    steps: ['amsler', 'contrast', 'acuity'],
+  },
+];
+
+const TAB_LABELS = {
+  calibrate: 'Screen & Cam Setup',
+  acuity: 'Near Acuity',
+  focus: 'Near Focus (NPA)',
+  duochrome: 'Red / Green Balance',
+  astigmatism: 'Astigmatism Fan',
+  contrast: 'Contrast & Tear Film',
+  amsler: 'Amsler & Doubling',
+};
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+// ── State ────────────────────────────────────────────────────────────────────
+const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || Math.min(screen.width, screen.height) < 650;
+const defaultPxPerMm = isMobile ? 6.0 : 4.2;
+
+const state = {
+  tab: 'expert',
+  profile: 'contacts-near',
+  wear: 'contacts',
+  lensType: 'spherical',
+  eye: 'OU',
+  rx: 'L -3.75 / R -4.25',
+  age: '',
+  fatigue: 'midday',
+  pxPerMm: defaultPxPerMm,
+  screenCalibrated: false,
+  camFocalPx: null,
+  camCalWidth: null,
+  manualDistCm: isMobile ? 35 : 50,
+  liveDistCm: null,
+  camRunning: false,
+  showOverlay: true,
+  // live telemetry
+  irisPxSmoothed: null,
+  distSmoothed: null,
+  squintScore: 0,
+  squintSamples: [],
+  blinkTimestamps: [],
+  inBlink: false,
+  rollDeg: 0,
+  yawDeg: 0,
+  facePresent: false,
+  lastBlinkCallback: null,
+  // glasses frame CV detector
+  glassesProb: 0,
+  glassesState: 'unknown', // 'glasses' | 'no_frames' | 'unknown'
+  mismatchDismissed: false,
+  frameCheckCounter: 0,
+};
+
+function loadSaved() {
+  try {
+    const cal = JSON.parse(localStorage.getItem(STORE_CAL) || 'null');
+    if (cal) {
+      if (cal.pxPerMm > 1 && cal.pxPerMm < 25) {
+        state.pxPerMm = cal.pxPerMm;
+        state.screenCalibrated = !!cal.screenCalibrated;
+      }
+      if (cal.camFocalPx > 50) {
+        state.camFocalPx = cal.camFocalPx;
+        state.camCalWidth = cal.camCalWidth || 640;
+      }
+    }
+    const ctx = JSON.parse(localStorage.getItem(STORE_CTX) || 'null');
+    if (ctx) {
+      if (ctx.profile) state.profile = ctx.profile;
+      if (ctx.wear) state.wear = ctx.wear;
+      if (ctx.lensType) state.lensType = ctx.lensType;
+      if (ctx.eye) state.eye = ctx.eye;
+      if (typeof ctx.rx === 'string') state.rx = ctx.rx;
+      if (ctx.age) state.age = ctx.age;
+      if (ctx.fatigue) state.fatigue = ctx.fatigue;
+      if (ctx.manualDistCm) state.manualDistCm = ctx.manualDistCm;
+    }
+  } catch (e) {}
+}
+
+function saveCal() {
+  try {
+    localStorage.setItem(STORE_CAL, JSON.stringify({
+      pxPerMm: state.pxPerMm,
+      screenCalibrated: state.screenCalibrated,
+      camFocalPx: state.camFocalPx,
+      camCalWidth: state.camCalWidth,
+    }));
+  } catch (e) {}
+}
+
+function saveCtx() {
+  try {
+    localStorage.setItem(STORE_CTX, JSON.stringify({
+      profile: state.profile, wear: state.wear, lensType: state.lensType,
+      eye: state.eye, rx: state.rx, age: state.age,
+      fatigue: state.fatigue, manualDistCm: state.manualDistCm,
+    }));
+  } catch (e) {}
+}
+
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem(STORE_HIST) || '[]'); } catch (e) { return []; }
+}
+
+function saveHistory(arr) {
+  try { localStorage.setItem(STORE_HIST, JSON.stringify(arr)); } catch (e) {}
+  updateHistCount();
+  renderExpertSystem();
+}
+
+// ── Optical Physics Helpers (Vertex Distance & Spectacle Minification) ───────
+function parseMeanSphereRx() {
+  // Extracts signed diopter numbers like -3.75 and -4.25 from rx string
+  const nums = (state.rx || '').match(/[+-]?\d+(?:\.\d+)?/g);
+  if (!nums || !nums.length) return 0;
+  const vals = nums.map(Number).filter((n) => n >= -20 && n <= 15);
+  if (!vals.length) return 0;
+  if (state.eye === 'OS' && vals.length >= 1) return vals[0];
+  if (state.eye === 'OD' && vals.length >= 2) return vals[1];
+  return vals.reduce((a, b) => a + b, 0) / vals.length;
+}
+
+function spectacleMinificationFactor() {
+  // Thin-lens spectacle magnification seen through glasses at 12 mm vertex distance: M = 1 / (1 - d * F)
+  // For F = -4.00 D, d = 0.012 m => M = 1 / 1.048 = 0.954 (iris appears 4.6% smaller through minus glasses!)
+  if (state.wear !== 'glasses') return 1.0;
+  const F = parseMeanSphereRx();
+  return 1 / (1 - 0.012 * F);
+}
+
+function computeNearAccommodativeDemand(distCm, F, isGlasses) {
+  const u = -100 / Math.max(10, distCm); // object vergence in Diopters
+  if (!isGlasses) return -u;             // contact lens at vertex 0: full 1/d demand
+  // Spectacle lens at 12 mm vertex: approximate effective ocular accommodation
+  const d = 0.012;
+  const L_after = u + F;
+  const L_cornea = L_after / (1 - d * L_after);
+  const F_cornea = F / (1 - d * F);
+  return Math.max(0, F_cornea - L_cornea);
+}
+
+function activeDistCm() {
+  return (state.camRunning && state.facePresent && state.liveDistCm) ? state.liveDistCm : state.manualDistCm;
+}
+
+function currentBlinkRate() {
+  const now = performance.now();
+  state.blinkTimestamps = state.blinkTimestamps.filter((t) => now - t < 60000);
+  if (!state.camRunning) return null;
+  return state.blinkTimestamps.length;
+}
+
+function recordEntry(testType, summary, metrics) {
+  const hist = getHistory();
+  const mag = spectacleMinificationFactor();
+  const entry = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    ts: new Date().toISOString(),
+    device: isMobile ? 'phone' : 'desktop',
+    wear: state.wear,
+    lensType: state.wear === 'bare' ? 'none' : state.lensType,
+    wearDetected: state.camRunning ? state.glassesState : 'camera_off',
+    eye: state.eye,
+    rx: state.rx.trim(),
+    fatigue: state.fatigue,
+    distCm: Math.round(activeDistCm() * 10) / 10,
+    distSource: (state.camRunning && state.facePresent && state.liveDistCm) ? 'camera' : 'manual',
+    vertexAdjPct: state.wear === 'glasses' ? Math.round((mag - 1) * 1000) / 10 : 0,
+    blinkPerMin: currentBlinkRate(),
+    squintPct: state.camRunning && state.facePresent ? Math.round(state.squintScore * 100) : null,
+    testType,
+    summary,
+    metrics,
+  };
+  hist.unshift(entry);
+  saveHistory(hist);
+  if (state.tab === 'history') renderHistory();
+  return entry;
+}
+
+// ── Theme toggle ─────────────────────────────────────────────────────────────
+$('#theme-btn').addEventListener('click', () => {
+  const next = document.documentElement.getAttribute('data-theme') === 'paper' ? 'dark' : 'paper';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('yr-theme', next); } catch (e) {}
+});
+
+// ── Navigation ───────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  state.tab = tab;
+  $$('.pane').forEach((p) => p.classList.toggle('active', p.id === 'pane-' + tab));
+  $$('#desktop-nav .nav-btn, #mobile-tabs button').forEach((b) => {
+    b.classList.toggle('active', b.dataset.tab === tab);
+  });
+  if (tab === 'amsler') drawAmsler();
+  if (tab === 'history') renderHistory();
+  if (tab === 'focus') updateNpaTargetSizes();
+  if (tab === 'expert') renderExpertSystem();
+}
+$$('#desktop-nav .nav-btn, #mobile-tabs button').forEach((b) => {
+  b.addEventListener('click', () => switchTab(b.dataset.tab));
+});
+
+// ── Session Context Controls ─────────────────────────────────────────────────
+function syncCtxUI() {
+  $$('#seg-wear button').forEach((b) => b.classList.toggle('active', b.dataset.wear === state.wear));
+  $$('#seg-eye button').forEach((b) => b.classList.toggle('active', b.dataset.eye === state.eye));
+  $('#lens-type-group').style.display = state.wear === 'bare' ? 'none' : 'flex';
+  $('#lens-type-sel').value = state.lensType;
+  $('#rx-note').value = state.rx;
+  $('#age-input').value = state.age;
+  $('#fatigue-sel').value = state.fatigue;
+  $('#manual-dist').value = state.manualDistCm;
+  $('#manual-dist-val').textContent = state.manualDistCm + ' cm';
+  const lensShort = { spherical:'sph', toric:'toric', multifocal:'multi', monovision:'mono' }[state.lensType] || state.lensType;
+  $('#bar-wear-val').textContent = state.wear + (state.wear !== 'bare' ? ' · ' + lensShort : '');
+  updateTopBarStats();
+  renderOpticsModel();
+}
+
+$$('#seg-wear button').forEach((b) => b.addEventListener('click', () => {
+  state.wear = b.dataset.wear;
+  state.mismatchDismissed = false;
+  saveCtx(); syncCtxUI(); checkWearMismatch();
+}));
+$$('#seg-eye button').forEach((b) => b.addEventListener('click', () => { state.eye = b.dataset.eye; saveCtx(); syncCtxUI(); }));
+$('#lens-type-sel').addEventListener('change', (e) => { state.lensType = e.target.value; saveCtx(); syncCtxUI(); });
+$('#rx-note').addEventListener('input', (e) => { state.rx = e.target.value; saveCtx(); renderOpticsModel(); });
+$('#age-input').addEventListener('input', (e) => { state.age = e.target.value; saveCtx(); renderExpertSystem(); });
+$('#fatigue-sel').addEventListener('change', (e) => { state.fatigue = e.target.value; saveCtx(); });
+$('#manual-dist').addEventListener('input', (e) => {
+  state.manualDistCm = Number(e.target.value);
+  saveCtx();
+  $('#manual-dist-val').textContent = state.manualDistCm + ' cm';
+  updateTopBarStats();
+  renderOpticsModel();
+  if (acuity.active) renderAcuityStimulus();
+});
+$$('[data-preset-dist]').forEach((b) => b.addEventListener('click', () => {
+  state.manualDistCm = Number(b.dataset.presetDist);
+  saveCtx();
+  $('#manual-dist').value = state.manualDistCm;
+  $('#manual-dist-val').textContent = state.manualDistCm + ' cm';
+  updateTopBarStats();
+  renderOpticsModel();
+  if (acuity.active) renderAcuityStimulus();
+}));
+
+function updateTopBarStats() {
+  const d = activeDistCm();
+  const isLive = state.camRunning && state.facePresent && state.liveDistCm;
+  const magAdj = state.wear === 'glasses' && Math.abs(parseMeanSphereRx()) >= 1;
+  $('#bar-dist-val').textContent = Math.round(d) + ' cm' + (isLive ? ' · ai' : '');
+  $('#bar-dist').className = 'pill-stat ' + (isLive ? 'live' : '');
+  $('#m-dist').textContent = Math.round(d) + ' cm';
+  $('#m-dist-src').textContent = isLive
+    ? (magAdj ? 'iris + Rx adj' : (state.camFocalPx ? 'iris calibrated' : 'iris est.'))
+    : 'manual slider';
+  $('#hud-dist').textContent = (isLive ? 'Iris: ' : 'Manual: ') + Math.round(d) + ' cm';
+
+  $('#bar-cal-val').textContent = state.screenCalibrated ? `${state.pxPerMm.toFixed(2)} px/mm` : 'est. px/mm';
+  $('#bar-cal').className = 'pill-stat hide-sm ' + (state.screenCalibrated ? 'live' : 'warn');
+  $('#cal-pxmm-label').textContent = `${state.pxPerMm.toFixed(2)} px/mm (${Math.round(state.pxPerMm * 25.4)} PPI)`;
+  $('#cam-cal-status').textContent = state.camFocalPx ? 'Calibrated' : 'Default FOV';
+  $('#npa-live-cm').textContent = `${Math.round(d)} cm (${(100 / Math.max(8, d)).toFixed(1)} D)`;
+}
+
+// ── Expert System & Hypothesis Engine ────────────────────────────────────────
+function renderOpticsModel() {
+  const F = parseMeanSphereRx();
+  const d = activeDistCm();
+  const demandCL = computeNearAccommodativeDemand(d, F, false);
+  const demandGL = computeNearAccommodativeDemand(d, F, true);
+  const deltaD = demandCL - demandGL;
+  const mag = spectacleMinificationFactor();
+
+  let badge = state.wear.toUpperCase();
+  if (state.wear === 'glasses' && F !== 0) badge += ` · Iris ${(mag < 1 ? '' : '+')}${((mag - 1) * 100).toFixed(1)}% adj`;
+  $('#optics-adj-badge').textContent = badge;
+
+  let html = '';
+  if (F < -0.5) {
+    html = `For your entered Rx (<strong>${state.rx || F.toFixed(2) + ' D'}</strong>) at <strong>${Math.round(d)} cm</strong>: ` +
+      `accommodative demand is <strong>${demandCL.toFixed(2)} D in contacts</strong> vs <strong>${demandGL.toFixed(2)} D in glasses</strong> ` +
+      `(<strong>+${deltaD.toFixed(2)} D extra focusing load</strong> in contacts due to zero vertex distance, plus loss of base-in spectacle prism). `;
+    if (state.wear === 'glasses') {
+      html += `Because <strong>Glasses</strong> is selected, camera iris distance tracking automatically compensates for <strong>${Math.abs((1 - mag) * 100).toFixed(1)}% minus-lens minification</strong>.`;
+    } else if (state.wear === 'contacts') {
+      html += `Measurements are tagged separately under <strong>Contacts (${state.lensType})</strong> so you can A/B compare against Bare Eyes or Glasses.`;
+    } else {
+      const farPointCm = Math.round(100 / Math.abs(F));
+      html += `With <strong>Bare Eyes</strong>, your natural myopic far point is around <strong>~${farPointCm} cm</strong> — up close requires little or zero accommodation.`;
+    }
+  } else {
+    html = `Enter a sphere prescription in the <strong>Rx</strong> field (e.g. <code>L -3.75 / R -4.25</code>) to compute exact vertex-distance accommodative demand and glasses minification compensation.`;
+  }
+  $('#optics-model-box').innerHTML = html;
+}
+
+function renderExpertSystem() {
+  // 1. Render symptom profiles
+  const grid = $('#profile-grid');
+  grid.innerHTML = PROFILES.map((p) => `
+    <button type="button" class="prof-card ${p.id === state.profile ? 'active' : ''}" data-prof="${p.id}">
+      <span class="p-tag">${p.tag}</span>
+      <span class="p-title">${p.title}</span>
+      <span class="p-sub">${p.sub}</span>
+    </button>
+  `).join('');
+  $$('[data-prof]').forEach((b) => b.addEventListener('click', () => {
+    state.profile = b.dataset.prof;
+    saveCtx();
+    renderExpertSystem();
+  }));
+
+  const prof = PROFILES.find((p) => p.id === state.profile) || PROFILES[0];
+  $('#active-profile-tag').textContent = prof.tag;
+
+  const hist = getHistory();
+  const doneMap = {
+    calibrate: state.screenCalibrated,
+    acuity: hist.some((r) => r.testType === 'Acuity'),
+    focus: hist.some((r) => r.testType === 'Near Focus (NPA)' || r.testType === 'Refocus Speed'),
+    duochrome: hist.some((r) => r.testType === 'Duochrome'),
+    astigmatism: hist.some((r) => r.testType === 'Astigmatism'),
+    contrast: hist.some((r) => r.testType === 'Contrast' || r.testType === 'Tear Stability'),
+    amsler: hist.some((r) => r.testType === 'Amsler Grid' || r.testType === 'Doubling Check'),
+  };
+
+  // Mark recommended nav items
+  $$('#desktop-nav .nav-btn').forEach((b) => {
+    b.classList.toggle('rec', prof.steps.includes(b.dataset.tab) && !doneMap[b.dataset.tab]);
+  });
+
+  const doneCount = prof.steps.filter((s) => doneMap[s]).length;
+  $('#protocol-progress').textContent = `${doneCount} / ${prof.steps.length} done`;
+
+  $('#protocol-pills').innerHTML = prof.steps.map((s) => `
+    <button type="button" class="step-pill ${doneMap[s] ? 'done' : ''}" data-go="${s}">
+      <span>${doneMap[s] ? '✓' : '→'}</span><span>${TAB_LABELS[s]}</span>
+    </button>
+  `).join('');
+  $$('[data-go]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.go)));
+
+  // 2. Next-Best-Test Advisor (Feedback Cycle)
+  const nextUndone = prof.steps.find((s) => !doneMap[s]);
+  const hasContacts = hist.some((r) => r.wear === 'contacts');
+  const hasAltWear = hist.some((r) => r.wear === 'bare' || r.wear === 'glasses');
+  const advisor = $('#next-test-advisor');
+
+  if (nextUndone) {
+    advisor.className = 'insight-banner signal';
+    advisor.innerHTML = `<strong>Next Best Step:</strong> Run <strong>${TAB_LABELS[nextUndone]}</strong>` +
+      (nextUndone === 'calibrate' ? ' (30 seconds with a credit card so optotype sizes are physically accurate).' : ` with your current correction (<strong>${state.wear}</strong>, <strong>${state.eye}</strong>).`) +
+      ` <button type="button" class="btn sm primary" style="margin-left:8px" id="advisor-go-btn">Open ${TAB_LABELS[nextUndone]}</button>`;
+    $('#advisor-go-btn').addEventListener('click', () => switchTab(nextUndone));
+  } else if (state.profile === 'contacts-near' && hasContacts && !hasAltWear) {
+    advisor.className = 'insight-banner ice';
+    advisor.innerHTML = `<strong>A/B Comparison Recommended:</strong> You have measurements in <strong>Contacts</strong>. To isolate whether your contact lenses are causing the near-focus lock problem, switch Wearing to <strong>Glasses</strong> or <strong>Bare eyes</strong> and repeat <strong>Near Focus (NPA)</strong> + <strong>Near Acuity</strong>.`;
+  } else {
+    advisor.className = 'insight-banner good';
+    advisor.innerHTML = `<strong>Protocol Complete!</strong> Review the ranked optical hypotheses below, or open <strong>History &amp; Compare</strong> to export a structured optometrist report.`;
+  }
+
+  // 3. Evaluate Ranked Hypotheses from Recorded Data + Telemetry
+  const hyps = evaluateHypotheses(hist);
+  $('#hyp-count-label').textContent = hist.length ? `Based on ${hist.length} recorded test(s)` : 'Run tests to populate evidence';
+  const hypWrap = $('#hypotheses-list');
+  if (!hyps.length) {
+    hypWrap.innerHTML = `<div style="color:var(--bone-3);font-size:13px">No test data yet. Complete 2–3 tests from the protocol above (starting with <strong>Near Focus</strong> and <strong>Red / Green Balance</strong>) and the hypothesis engine will score likely optical causes here.</div>`;
+  } else {
+    hypWrap.innerHTML = hyps.map((h) => `
+      <div class="hyp-row">
+        <div class="hyp-head">
+          <strong style="font-size:13.5px;color:var(--bone)">${h.title}</strong>
+          <span class="badge" style="color:var(--${h.color})">${h.level} (${h.score}%)</span>
+        </div>
+        <div class="hyp-bar-track"><div class="hyp-bar-fill ${h.color}" style="width:${h.score}%"></div></div>
+        <div style="font-size:12.5px;color:var(--bone-2)">${h.evidence}</div>
+      </div>
+    `).join('');
+  }
+}
+
+function evaluateHypotheses(hist) {
+  if (!hist.length) return [];
+  const out = [];
+
+  // Helper slices
+  const clDuo = hist.filter((r) => r.testType === 'Duochrome' && r.wear === 'contacts');
+  const allDuo = hist.filter((r) => r.testType === 'Duochrome');
+  const clNpa = hist.filter((r) => r.testType === 'Near Focus (NPA)' && r.wear === 'contacts');
+  const bareNpa = hist.filter((r) => r.testType === 'Near Focus (NPA)' && (r.wear === 'bare' || r.wear === 'glasses'));
+  const allNpa = hist.filter((r) => r.testType === 'Near Focus (NPA)');
+  const refocus = hist.filter((r) => r.testType === 'Refocus Speed');
+  const tear = hist.filter((r) => r.testType === 'Tear Stability');
+  const csRows = hist.filter((r) => r.testType === 'Contrast');
+  const astig = hist.filter((r) => r.testType === 'Astigmatism');
+  const dbl = hist.filter((r) => r.testType === 'Doubling Check');
+  const amsler = hist.filter((r) => r.testType === 'Amsler Grid');
+  const acuityRows = hist.filter((r) => r.testType === 'Acuity');
+
+  // 1. Over-minused contacts / vertex accommodative overload
+  {
+    let score = 0;
+    const ev = [];
+    if (clDuo.some((r) => r.metrics.verdict === 'green')) { score += 45; ev.push('Green sharper on Duochrome in contacts'); }
+    if (clNpa.length && clNpa[0].metrics.npaCm > 25) { score += 25; ev.push(`Contacts NPA is ${clNpa[0].metrics.npaCm} cm`); }
+    if (clNpa.length && bareNpa.length && (clNpa[0].metrics.npaCm - bareNpa[0].metrics.npaCm) > 5) {
+      score += 25; ev.push(`Near point is ${(clNpa[0].metrics.npaCm - bareNpa[0].metrics.npaCm).toFixed(1)} cm worse in contacts than ${bareNpa[0].wear}`);
+    }
+    if (acuityRows.some((r) => r.wear === 'contacts' && r.metrics.avgRtMs > 2100)) { score += 10; ev.push('Slow acuity response latency in contacts'); }
+    if (score > 0) {
+      score = Math.min(95, score);
+      out.push({
+        title: 'Over-Minused Contacts / Vertex Accommodative Overload',
+        score,
+        level: score >= 60 ? 'Strong signal' : 'Possible',
+        color: 'signal',
+        evidence: ev.join(' · ') + '. Discuss dialing back -0.25 D to -0.50 D or trying multifocal / computer-tuned lenses.',
+      });
+    }
+  }
+
+  // 2. Accommodative Insufficiency / Early Presbyopia
+  {
+    let score = 0;
+    const ev = [];
+    const ageNum = Number(state.age);
+    if (allNpa.length) {
+      const amp = allNpa[0].metrics.amplitudeD;
+      const expectedMin = ageNum >= 15 ? Math.max(0.5, 15 - 0.25 * ageNum) : 5.0;
+      if (amp < expectedMin) {
+        score += 45;
+        ev.push(`Measured amplitude ${amp.toFixed(1)} D is below expected ${expectedMin.toFixed(1)} D${ageNum ? ' for age ' + ageNum : ''}`);
+      } else if (allNpa[0].metrics.npaCm > 24) {
+        score += 25;
+        ev.push(`Near point at ${allNpa[0].metrics.npaCm} cm (${amp.toFixed(1)} D)`);
+      }
+    }
+    if (refocus.some((r) => r.metrics.refocusMs > 1500)) {
+      score += 30;
+      ev.push(`Slow far→near refocus (${(refocus[0].metrics.refocusMs / 1000).toFixed(2)} s)`);
+    }
+    if (allDuo.some((r) => r.metrics.verdict === 'red')) {
+      score += 15;
+      ev.push('Red sharper at near (accommodative lag)');
+    }
+    if (score > 0) {
+      score = Math.min(95, score);
+      out.push({
+        title: 'Accommodative Fatigue / Early Presbyopia',
+        score,
+        level: score >= 60 ? 'Strong signal' : 'Moderate',
+        color: 'amber',
+        evidence: ev.join(' · ') + '. Near focusing muscles or natural lens flexibility may need a mild reading add or lower minus for screens.',
+      });
+    }
+  }
+
+  // 3. Contact-Lens Dry Eye / Tear-Film Breakup
+  {
+    let score = 0;
+    const ev = [];
+    if (tear.some((r) => r.metrics.seconds < 6)) { score += 50; ev.push(`Rapid blink-to-blur (${tear[0].metrics.seconds} s)`); }
+    else if (tear.some((r) => r.metrics.seconds < 10)) { score += 25; ev.push(`Borderline tear stability (${tear[0].metrics.seconds} s)`); }
+    if (csRows.some((r) => r.metrics.logCS < 1.5)) { score += 25; ev.push(`Reduced contrast sensitivity (logCS ${csRows[0].metrics.logCS})`); }
+    if (hist.some((r) => r.blinkPerMin !== null && r.blinkPerMin < 10)) { score += 20; ev.push('Low camera-measured blink rate (<10/min)'); }
+    if (score > 0) {
+      score = Math.min(95, score);
+      out.push({
+        title: 'Tear-Film Instability / Evaporative Dry Eye',
+        score,
+        level: score >= 60 ? 'Strong signal' : 'Possible',
+        color: 'ice',
+        evidence: ev.join(' · ') + '. Preservative-free rewetting drops, conscious full blinks, or daily silicone-hydrogel lenses often restore crispness.',
+      });
+    }
+  }
+
+  // 4. Uncorrected Astigmatism / Toric Rotation
+  {
+    let score = 0;
+    const ev = [];
+    const posAstig = astig.find((r) => r.metrics.axes && r.metrics.axes.length > 0);
+    if (posAstig) { score += 55; ev.push(`Axis preference at ${posAstig.metrics.axes.join('°, ')}° (${posAstig.eye})`); }
+    if (dbl.some((r) => r.metrics.type === 'monocular')) { score += 35; ev.push('Monocular text ghosting persists with 1 eye closed'); }
+    if (score > 0) {
+      score = Math.min(95, score);
+      out.push({
+        title: 'Uncorrected Astigmatism / Toric Lens Rotation',
+        score,
+        level: score >= 60 ? 'Strong signal' : 'Possible',
+        color: 'amber',
+        evidence: ev.join(' · ') + '. Even 0.50–0.75 D of cylinder makes fine screen text feel shadowed or unfocusable.',
+      });
+    }
+  }
+
+  // 5. Binocular Convergence Strain
+  if (dbl.some((r) => r.metrics.type === 'binocular')) {
+    out.push({
+      title: 'Binocular Convergence / Vergence Strain',
+      score: 75,
+      level: 'Strong signal',
+      color: 'signal',
+      evidence: 'Doubling disappears when covering one eye — classic binocular alignment/convergence fatigue (often unmasked in minus contacts).',
+    });
+  }
+
+  // 6. Central Field / Amsler Flag
+  if (amsler.some((r) => r.metrics.marks > 0)) {
+    out.push({
+      title: 'Central Grid Distortion Reported (Priority Check)',
+      score: 90,
+      level: 'See specialist',
+      color: 'signal',
+      evidence: 'Distorted or wavy lines were marked on the Amsler grid. Schedule an in-person dilated retinal exam promptly.',
+    });
+  }
+
+  // 7. L vs R Imbalance
+  const osAc = acuityRows.find((r) => r.eye === 'OS');
+  const odAc = acuityRows.find((r) => r.eye === 'OD');
+  if (osAc && odAc && Math.abs(osAc.metrics.logMAR - odAc.metrics.logMAR) >= 0.15) {
+    out.push({
+      title: 'Left vs. Right Eye Acuity Imbalance',
+      score: 68,
+      level: 'Notable delta',
+      color: 'ice',
+      evidence: `Left (OS) ${osAc.metrics.snellen} vs Right (OD) ${odAc.metrics.snellen}. One eye may be under- or over-corrected relative to the other.`,
+    });
+  }
+
+  return out.sort((a, b) => b.score - a.score);
+}
+
+// ── Screen Calibration (Credit Card) ─────────────────────────────────────────
+function updateCalCard(pxWidth) {
+  const pxMm = pxWidth / CARD_MM;
+  const h = Math.round(pxWidth * (53.98 / CARD_MM));
+  $('#cal-card').style.width = pxWidth + 'px';
+  $('#cal-card').style.height = h + 'px';
+  $('#cal-slider-val').textContent = `${pxWidth} px (${pxMm.toFixed(2)} px/mm)`;
+}
+$('#cal-slider').addEventListener('input', (e) => updateCalCard(Number(e.target.value)));
+$('#cal-save-btn').addEventListener('click', () => {
+  const pxW = Number($('#cal-slider').value);
+  state.pxPerMm = pxW / CARD_MM;
+  state.screenCalibrated = true;
+  saveCal();
+  updateTopBarStats();
+  updateNpaTargetSizes();
+  drawAmsler();
+  renderExpertSystem();
+  $('#cal-save-btn').textContent = 'Saved ✓';
+  setTimeout(() => { $('#cal-save-btn').textContent = 'Save Screen Calibration'; }, 1400);
+});
+$('#cal-reset-btn').addEventListener('click', () => {
+  state.pxPerMm = defaultPxPerMm;
+  state.screenCalibrated = false;
+  saveCal();
+  const pxW = Math.round(state.pxPerMm * CARD_MM);
+  $('#cal-slider').value = pxW;
+  updateCalCard(pxW);
+  updateTopBarStats();
+});
+
+// ── MediaPipe Face Landmarker + Real-Time Glasses Frame Detector ─────────────
+let faceLandmarker = null;
+let camStream = null;
+let rafId = null;
+let lastVideoTime = -1;
+const probeCanvas = document.createElement('canvas');
+const probeCtx = probeCanvas.getContext('2d', { willReadFrequently: true });
+
+async function initFaceLandmarker() {
+  if (faceLandmarker) return faceLandmarker;
+  const mod = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+  const vision = await mod.FilesetResolver.forVisionTasks(
+    'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+  );
+  const modelUrl = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task';
+  try {
+    faceLandmarker = await mod.FaceLandmarker.createFromOptions(vision, {
+      baseOptions: { modelAssetPath: modelUrl, delegate: 'GPU' },
+      outputFaceBlendshapes: true,
+      runningMode: 'VIDEO',
+      numFaces: 1,
+    });
+  } catch (gpuErr) {
+    faceLandmarker = await mod.FaceLandmarker.createFromOptions(vision, {
+      baseOptions: { modelAssetPath: modelUrl, delegate: 'CPU' },
+      outputFaceBlendshapes: true,
+      runningMode: 'VIDEO',
+      numFaces: 1,
+    });
+  }
+  return faceLandmarker;
+}
+
+// Lightweight CV glasses-frame detector using Sobel horizontal/vertical edge contrast
+// across the nose bridge (landmark 168/6) vs forehead skin baseline (landmark 10)
+function estimateGlassesPresence(video, lm, w, h) {
+  const pw = 160, ph = Math.round(160 * (h / w));
+  if (probeCanvas.width !== pw || probeCanvas.height !== ph) {
+    probeCanvas.width = pw; probeCanvas.height = ph;
+  }
+  probeCtx.drawImage(video, 0, 0, pw, ph);
+
+  function regionEdgeEnergy(cxNorm, cyNorm, rw, rh) {
+    const x0 = Math.max(1, Math.min(pw - rw - 2, Math.round(cxNorm * pw - rw / 2)));
+    const y0 = Math.max(1, Math.min(ph - rh - 2, Math.round(cyNorm * ph - rh / 2)));
+    const img = probeCtx.getImageData(x0, y0, rw, rh).data;
+    const gray = new Float32Array(rw * rh);
+    for (let i = 0; i < rw * rh; i++) {
+      gray[i] = 0.299 * img[i * 4] + 0.587 * img[i * 4 + 1] + 0.114 * img[i * 4 + 2];
+    }
+    let sum = 0, count = 0;
+    for (let y = 1; y < rh - 1; y++) {
+      for (let x = 1; x < rw - 1; x++) {
+        const gy = Math.abs(gray[(y + 1) * rw + x] - gray[(y - 1) * rw + x]);
+        const gx = Math.abs(gray[y * rw + (x + 1)] - gray[y * rw + (x - 1)]);
+        sum += gy * 1.2 + gx * 0.6;
+        count++;
+      }
+    }
+    return count ? sum / count : 0;
+  }
+
+  // Nose bridge (168) + lower orbital zones (below eyes 118, 347) vs cheek/forehead baseline (151)
+  const bridgeE = regionEdgeEnergy(lm[168].x, lm[168].y, 14, 14);
+  const underLE = regionEdgeEnergy(lm[118].x, lm[118].y, 16, 12);
+  const underRE = regionEdgeEnergy(lm[347].x, lm[347].y, 16, 12);
+  const baseE = Math.max(4, regionEdgeEnergy(lm[151].x, lm[151].y, 16, 12));
+
+  const ratio = ((bridgeE * 1.15) + (underLE + underRE) * 0.45) / (baseE * 2.05);
+  const instantProb = Math.max(0, Math.min(1, (ratio - 1.18) / 1.1));
+  state.glassesProb = state.glassesProb * 0.85 + instantProb * 0.15;
+  state.glassesState = state.glassesProb > 0.52 ? 'glasses' : 'no_frames';
+}
+
+function checkWearMismatch() {
+  const bar = $('#wear-mismatch-bar');
+  if (!state.camRunning || !state.facePresent || state.mismatchDismissed || state.glassesState === 'unknown') {
+    bar.style.display = 'none';
+    return;
+  }
+  if (state.glassesState === 'glasses' && state.wear !== 'glasses') {
+    $('#wear-mismatch-text').innerHTML = `<strong>AI Camera noticed glasses frames</strong>, while session is tagged <strong>${state.wear}</strong>. Switch to Glasses (enables vertex minification adjustment)?`;
+    $('#wear-mismatch-apply').textContent = 'Switch to Glasses';
+    $('#wear-mismatch-apply').dataset.targetWear = 'glasses';
+    bar.style.display = 'flex';
+  } else if (state.glassesState === 'no_frames' && state.wear === 'glasses') {
+    $('#wear-mismatch-text').innerHTML = `<strong>No glasses frames detected</strong>, while session is tagged <strong>Glasses</strong>. Are you wearing Contact Lenses or Bare Eyes?`;
+    $('#wear-mismatch-apply').textContent = 'Switch to Contacts';
+    $('#wear-mismatch-apply').dataset.targetWear = 'contacts';
+    bar.style.display = 'flex';
+  } else {
+    bar.style.display = 'none';
+  }
+}
+
+$('#wear-mismatch-apply').addEventListener('click', () => {
+  const t = $('#wear-mismatch-apply').dataset.targetWear || 'contacts';
+  state.wear = t;
+  state.mismatchDismissed = false;
+  saveCtx(); syncCtxUI();
+  $('#wear-mismatch-bar').style.display = 'none';
+});
+$('#wear-mismatch-confirm').addEventListener('click', () => {
+  state.mismatchDismissed = true;
+  $('#wear-mismatch-bar').style.display = 'none';
+});
+
+async function startCamera() {
+  const errEl = $('#cam-error');
+  errEl.style.display = 'none';
+  $('#cam-toggle-btn').textContent = 'Loading AI…';
+  $('#cam-toggle-top').textContent = 'Loading AI…';
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+      audio: false,
+    });
+    const video = $('#cam-video');
+    video.srcObject = camStream;
+    await video.play();
+    await initFaceLandmarker();
+    state.camRunning = true;
+    state.mismatchDismissed = false;
+    $('#cam-placeholder').style.display = 'none';
+    $('#cam-toggle-btn').textContent = 'Stop AI Scan';
+    $('#cam-toggle-btn').classList.remove('primary');
+    $('#cam-toggle-top').textContent = 'AI Scan Active';
+    $('#cam-toggle-top').classList.remove('primary');
+    $('#cam-toggle-top').classList.add('sage');
+    loopCamera();
+  } catch (err) {
+    errEl.textContent = 'Camera or ML model failed: ' + (err.message || err);
+    errEl.style.display = 'block';
+    stopCamera();
+  }
+}
+
+function stopCamera() {
+  state.camRunning = false;
+  state.facePresent = false;
+  state.liveDistCm = null;
+  state.glassesState = 'unknown';
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = null;
+  if (camStream) {
+    camStream.getTracks().forEach((t) => t.stop());
+    camStream = null;
+  }
+  const video = $('#cam-video');
+  video.srcObject = null;
+  const ctx = $('#cam-canvas').getContext('2d');
+  ctx.clearRect(0, 0, $('#cam-canvas').width, $('#cam-canvas').height);
+  $('#cam-placeholder').style.display = 'flex';
+  $('#cam-toggle-btn').textContent = 'Start AI Scan';
+  $('#cam-toggle-btn').classList.add('primary');
+  $('#cam-toggle-top').textContent = 'Enable AI Face & Eye Scan';
+  $('#cam-toggle-top').classList.add('primary');
+  $('#cam-toggle-top').classList.remove('sage');
+  $('#hud-pose').textContent = 'No face';
+  $('#m-blink').textContent = '—';
+  $('#m-squint').textContent = '—';
+  $('#m-glasses').textContent = '—';
+  $('#wear-mismatch-bar').style.display = 'none';
+  updateTopBarStats();
+}
+
+function toggleCamera() {
+  if (state.camRunning) stopCamera();
+  else startCamera();
+}
+$('#cam-toggle-btn').addEventListener('click', toggleCamera);
+$('#cam-toggle-top').addEventListener('click', toggleCamera);
+$('#cam-mesh-btn').addEventListener('click', () => {
+  state.showOverlay = !state.showOverlay;
+  $('#cam-mesh-btn').textContent = 'Overlay: ' + (state.showOverlay ? 'On' : 'Off');
+});
+
+function calibrateCameraAt(knownCm) {
+  if (!state.camRunning || !state.facePresent || !state.irisPxSmoothed) {
+    alert('Enable the camera and make sure your face is detected first.');
+    return;
+  }
+  const video = $('#cam-video');
+  const mag = spectacleMinificationFactor();
+  state.camFocalPx = (knownCm * 10 * state.irisPxSmoothed) / (IRIS_MM * mag);
+  state.camCalWidth = video.videoWidth || 640;
+  saveCal();
+  updateTopBarStats();
+}
+$('#cam-cal-30').addEventListener('click', () => calibrateCameraAt(30));
+$('#cam-cal-40').addEventListener('click', () => calibrateCameraAt(40));
+$('#cam-cal-50').addEventListener('click', () => calibrateCameraAt(50));
+$('#cam-cal-clear').addEventListener('click', () => {
+  state.camFocalPx = null;
+  saveCal();
+  updateTopBarStats();
+});
+
+function dist2D(a, b, w, h) {
+  return Math.hypot((a.x - b.x) * w, (a.y - b.y) * h);
+}
+
+function loopCamera() {
+  if (!state.camRunning) return;
+  const video = $('#cam-video');
+  const canvas = $('#cam-canvas');
+  const ctx = canvas.getContext('2d');
+
+  if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+    lastVideoTime = video.currentTime;
+    const w = video.videoWidth || 640;
+    const h = video.videoHeight || 480;
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    ctx.clearRect(0, 0, w, h);
+
+    const res = faceLandmarker.detectForVideo(video, performance.now());
+    const lm = res.faceLandmarks && res.faceLandmarks[0];
+    const bs = res.faceBlendshapes && res.faceBlendshapes[0] && res.faceBlendshapes[0].categories;
+
+    if (lm && lm.length >= 478) {
+      state.facePresent = true;
+
+      // Left iris horizontal diameter (469 <-> 471), Right iris (474 <-> 476)
+      const leftIrisPx = dist2D(lm[469], lm[471], w, h);
+      const rightIrisPx = dist2D(lm[474], lm[476], w, h);
+      const irisPx = (leftIrisPx + rightIrisPx) / 2;
+
+      if (irisPx > 2) {
+        state.irisPxSmoothed = state.irisPxSmoothed ? state.irisPxSmoothed * 0.78 + irisPx * 0.22 : irisPx;
+        const fPx = state.camFocalPx
+          ? state.camFocalPx * (w / (state.camCalWidth || w))
+          : w * (isMobile ? 0.78 : 0.86);
+        // Apply optical spectacle minification compensation when wearing glasses
+        const mag = spectacleMinificationFactor();
+        const distCm = (fPx * IRIS_MM * mag) / (state.irisPxSmoothed * 10);
+        const clamped = Math.max(12, Math.min(140, distCm));
+        state.distSmoothed = state.distSmoothed ? state.distSmoothed * 0.8 + clamped * 0.2 : clamped;
+        state.liveDistCm = state.distSmoothed;
+      }
+
+      // Run glasses frame CV check every 6 frames
+      state.frameCheckCounter++;
+      if (state.frameCheckCounter % 6 === 0) {
+        estimateGlassesPresence(video, lm, w, h);
+        const gTxt = state.glassesState === 'glasses' ? 'Glasses' : 'No frames';
+        $('#m-glasses').textContent = gTxt;
+        $('#m-glasses-sub').textContent = state.glassesState === 'glasses'
+          ? `conf ${Math.round(state.glassesProb * 100)}%`
+          : 'contacts or bare';
+        checkWearMismatch();
+      }
+
+      // Head roll from outer eye corners (33 left, 263 right) & yaw from nose tip (1)
+      const dx = (lm[263].x - lm[33].x) * w;
+      const dy = (lm[263].y - lm[33].y) * h;
+      state.rollDeg = Math.atan2(dy, dx) * (180 / Math.PI);
+      const eyeMidX = (lm[33].x + lm[263].x) / 2;
+      const eyeSpan = Math.max(0.01, Math.abs(lm[263].x - lm[33].x));
+      state.yawDeg = ((lm[1].x - eyeMidX) / eyeSpan) * 60;
+
+      // Blendshapes: blink & squint
+      let blinkL = 0, blinkR = 0, squintL = 0, squintR = 0;
+      if (bs) {
+        for (const c of bs) {
+          if (c.categoryName === 'eyeBlinkLeft') blinkL = c.score;
+          else if (c.categoryName === 'eyeBlinkRight') blinkR = c.score;
+          else if (c.categoryName === 'eyeSquintLeft') squintL = c.score;
+          else if (c.categoryName === 'eyeSquintRight') squintR = c.score;
+        }
+      }
+      const blinkAvg = (blinkL + blinkR) / 2;
+      state.blinkAvg = blinkAvg;
+      if (blinkAvg > 0.52 && !state.inBlink) {
+        state.inBlink = true;
+        state.blinkTimestamps.push(performance.now());
+        if (state.lastBlinkCallback) state.lastBlinkCallback();
+      } else if (blinkAvg < 0.28 && state.inBlink) {
+        state.inBlink = false;
+      }
+
+      state.squintScore = (squintL + squintR) / 2;
+      if (acuity.active) state.squintSamples.push(state.squintScore);
+
+      // Update UI metrics
+      const bpm = currentBlinkRate();
+      $('#m-blink').textContent = bpm + '/min';
+      $('#m-blink-sub').textContent = bpm < 10 ? 'low (dry risk)' : 'healthy range';
+      const sqPct = Math.round(state.squintScore * 100);
+      $('#m-squint').textContent = `${sqPct}% · ${Math.round(state.rollDeg)}°`;
+      $('#m-tilt-sub').textContent = sqPct > 42 ? 'squinting!' : (Math.abs(state.rollDeg) > 8 ? 'head tilted' : 'relaxed & level');
+      $('#hud-pose').textContent = state.glassesState === 'glasses' ? 'Frames · OK' : 'Aligned';
+      updateTopBarStats();
+
+      // Draw lightweight iris & eye contour overlay
+      if (state.showOverlay) {
+        ctx.lineWidth = 1.6;
+        drawCircle(ctx, lm[468].x * w, lm[468].y * h, leftIrisPx / 2, '#ff6a3d');
+        drawCircle(ctx, lm[473].x * w, lm[473].y * h, rightIrisPx / 2, '#ff6a3d');
+        drawLine(ctx, lm[33], lm[133], w, h, 'rgba(143,185,150,0.75)');
+        drawLine(ctx, lm[362], lm[263], w, h, 'rgba(143,185,150,0.75)');
+        drawLine(ctx, lm[159], lm[145], w, h, 'rgba(159,208,255,0.85)');
+        drawLine(ctx, lm[386], lm[374], w, h, 'rgba(159,208,255,0.85)');
+      }
+    } else {
+      state.facePresent = false;
+      $('#hud-pose').textContent = 'No face';
+    }
+  }
+  rafId = requestAnimationFrame(loopCamera);
+}
+
+function drawCircle(ctx, x, y, r, color) {
+  ctx.beginPath(); ctx.strokeStyle = color; ctx.arc(x, y, Math.max(2, r), 0, Math.PI * 2); ctx.stroke();
+}
+function drawLine(ctx, a, b, w, h, color) {
+  ctx.beginPath(); ctx.strokeStyle = color; ctx.moveTo(a.x * w, a.y * h); ctx.lineTo(b.x * w, b.y * h); ctx.stroke();
+}
+
+// ── 2. ADAPTIVE NEAR ACUITY (LogMAR 2-down / 1-up + Convergence Trace) ───────
+const acuity = {
+  mode: 'E', active: false, logMAR: 0.4, step: 0.1, streak: 0,
+  reversals: [], lastDir: 0, trials: 0, maxTrials: 18,
+  target: null, trialStart: 0, latencies: [], trace: [],
+};
+
+const sloanWrap = $('#sloan-buttons');
+SLOAN.forEach((ch) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = ch;
+  b.addEventListener('click', () => answerAcuity(ch));
+  sloanWrap.appendChild(b);
+});
+
+$$('#seg-opto button').forEach((b) => b.addEventListener('click', () => {
+  acuity.mode = b.dataset.opto;
+  $$('#seg-opto button').forEach((x) => x.classList.toggle('active', x === b));
+  $('#acuity-controls-E').style.display = acuity.mode === 'E' ? 'flex' : 'none';
+  $('#acuity-controls-sloan').style.display = acuity.mode === 'sloan' ? 'flex' : 'none';
+  if (acuity.active) nextAcuityTrial();
+}));
+
+function optotypePxForLogMAR(logMAR) {
+  const dMm = activeDistCm() * 10;
+  const arcMin = 5 * Math.pow(10, logMAR);
+  const rad = (arcMin / 60) * (Math.PI / 180);
+  const heightMm = dMm * Math.tan(rad);
+  return Math.max(6, heightMm * state.pxPerMm);
+}
+
+function logMARToSnellen(lm) {
+  return `20/${Math.round(20 * Math.pow(10, lm))}`;
+}
+
+function startAcuity() {
+  acuity.active = true; acuity.logMAR = 0.4; acuity.step = 0.1; acuity.streak = 0;
+  acuity.reversals = []; acuity.lastDir = 0; acuity.trials = 0; acuity.latencies = []; acuity.trace = [];
+  state.squintSamples = [];
+  $('#acuity-result').style.display = 'none';
+  $('#acuity-trace').style.display = 'none';
+  $('#acuity-start').textContent = 'Restart Acuity Test';
+  nextAcuityTrial();
+}
+
+function nextAcuityTrial() {
+  acuity.target = acuity.mode === 'E'
+    ? DIRS[Math.floor(Math.random() * DIRS.length)]
+    : SLOAN[Math.floor(Math.random() * SLOAN.length)];
+  acuity.trialStart = performance.now();
+  renderAcuityStimulus();
+}
+
+function renderAcuityStimulus() {
+  const px = optotypePxForLogMAR(acuity.logMAR);
+  const snellen = logMARToSnellen(acuity.logMAR);
+  $('#acuity-trial-info').textContent = `Trial ${acuity.trials + 1}/${acuity.maxTrials} · Reversals: ${acuity.reversals.length}/6`;
+  $('#acuity-size-info').textContent = `LogMAR ${acuity.logMAR.toFixed(2)} (${snellen}) · ${px.toFixed(1)}px @ ${Math.round(activeDistCm())}cm`;
+
+  const disp = $('#acuity-display');
+  if (acuity.mode === 'E') {
+    const rot = DIR_ROT[acuity.target];
+    disp.innerHTML = `<svg width="${px}" height="${px}" viewBox="0 0 5 5" style="transform:rotate(${rot}deg);shape-rendering:crispEdges">
+      <rect x="0" y="0" width="1" height="5" fill="#101214"/>
+      <rect x="1" y="0" width="4" height="1" fill="#101214"/>
+      <rect x="1" y="2" width="4" height="1" fill="#101214"/>
+      <rect x="1" y="4" width="4" height="1" fill="#101214"/>
+    </svg>`;
+  } else {
+    disp.innerHTML = `<span style="font-family:var(--mono);font-weight:700;font-size:${(px * 1.25).toFixed(1)}px;line-height:1;color:#101214">${acuity.target}</span>`;
+  }
+}
+
+function answerAcuity(ans) {
+  if (!acuity.active) return;
+  const rt = performance.now() - acuity.trialStart;
+  acuity.latencies.push(rt);
+  acuity.trials++;
+
+  const correct = ans === acuity.target;
+  acuity.trace.push({ t: acuity.trials, lm: acuity.logMAR, ok: correct });
+
+  let dir = 0;
+  if (correct) {
+    acuity.streak++;
+    if (acuity.streak >= 2) { dir = -1; acuity.streak = 0; }
+  } else {
+    acuity.streak = 0; dir = 1;
+  }
+
+  if (dir !== 0) {
+    if (acuity.lastDir !== 0 && dir !== acuity.lastDir) {
+      acuity.reversals.push(acuity.logMAR);
+      if (acuity.reversals.length >= 2) acuity.step = 0.05;
+    }
+    acuity.lastDir = dir;
+    acuity.logMAR = Math.max(-0.2, Math.min(1.0, Math.round((acuity.logMAR + dir * acuity.step) * 100) / 100));
+  }
+
+  if (acuity.reversals.length >= 6 || acuity.trials >= acuity.maxTrials) finishAcuity();
+  else nextAcuityTrial();
+}
+
+function renderAcuityTrace(threshold) {
+  const svg = $('#acuity-trace');
+  if (!acuity.trace.length) return;
+  svg.style.display = 'block';
+  const padX = 24, padY = 14, W = 420 - padX * 2, H = 90 - padY * 2;
+  const minLm = -0.2, maxLm = 0.8;
+  const xOf = (i) => padX + (i / Math.max(1, acuity.trace.length - 1)) * W;
+  const yOf = (lm) => padY + ((lm - minLm) / (maxLm - minLm)) * H;
+  const pts = acuity.trace.map((p, i) => `${xOf(i).toFixed(1)},${yOf(p.lm).toFixed(1)}`).join(' ');
+  const thY = yOf(threshold).toFixed(1);
+  svg.innerHTML = `
+    <line x1="${padX}" y1="${thY}" x2="${420 - padX}" y2="${thY}" stroke="#ff6a3d" stroke-dasharray="4 3" stroke-width="1.2"/>
+    <polyline fill="none" stroke="#9fd0ff" stroke-width="1.8" points="${pts}"/>
+    ${acuity.trace.map((p, i) => `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(p.lm).toFixed(1)}" r="3.2" fill="${p.ok ? '#8fb996' : '#f06a6a'}"/>`).join('')}
+    <text x="${padX}" y="11" font-family="IBM Plex Mono, monospace" font-size="9" fill="#7f7a71">Staircase trace · green=correct · red=miss · dashed=threshold (${threshold.toFixed(2)})</text>
+  `;
+}
+
+function finishAcuity() {
+  acuity.active = false;
+  const rev = acuity.reversals.length >= 3 ? acuity.reversals.slice(-4) : [acuity.logMAR];
+  const threshold = rev.reduce((a, b) => a + b, 0) / rev.length;
+  const snellen = logMARToSnellen(threshold);
+  const avgRt = Math.round(acuity.latencies.reduce((a, b) => a + b, 0) / Math.max(1, acuity.latencies.length));
+  const avgSquint = state.squintSamples.length
+    ? Math.round((state.squintSamples.reduce((a, b) => a + b, 0) / state.squintSamples.length) * 100)
+    : null;
+
+  const entry = recordEntry('Acuity', `${snellen} (LogMAR ${threshold.toFixed(2)})`, {
+    logMAR: Number(threshold.toFixed(2)), snellen, avgRtMs: avgRt, avgSquintPct: avgSquint, mode: acuity.mode,
+  });
+
+  renderAcuityTrace(threshold);
+  const res = $('#acuity-result');
+  res.style.display = 'block';
+  res.className = 'insight-banner ' + (threshold <= 0.05 ? 'good' : threshold <= 0.2 ? 'warn' : 'signal');
+  res.innerHTML = `<strong>Saved: ${snellen}</strong> (LogMAR ${threshold.toFixed(2)}) at ${entry.distCm} cm · ${entry.wear.toUpperCase()} (${entry.eye}) · Avg RT: ${avgRt} ms` +
+    (avgSquint !== null ? ` · Avg squint: ${avgSquint}%` : '') +
+    (avgRt > 2200 ? '<br><span style="color:var(--amber)">Slow response time suggests elevated focusing effort even on resolved letters.</span>' : '');
+  $('#acuity-display').innerHTML = `<span style="font:600 22px/1.2 var(--mono);color:#101214">${snellen} · LogMAR ${threshold.toFixed(2)}</span>`;
+}
+
+$('#acuity-start').addEventListener('click', startAcuity);
+$$('.dpad button').forEach((b) => b.addEventListener('click', () => answerAcuity(b.dataset.dir)));
+$('#acuity-cant-see').addEventListener('click', () => answerAcuity('__miss__'));
+$('#acuity-cant-see-sloan').addEventListener('click', () => answerAcuity('__miss__'));
+
+window.addEventListener('keydown', (e) => {
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+  if (state.tab === 'acuity' && acuity.active && acuity.mode === 'E') {
+    const map = { ArrowUp:'up', KeyW:'up', ArrowDown:'down', KeyS:'down', ArrowLeft:'left', KeyA:'left', ArrowRight:'right', KeyD:'right' };
+    if (map[e.code]) { e.preventDefault(); answerAcuity(map[e.code]); }
+  }
+  if (state.tab === 'focus' && e.code === 'Space') { e.preventDefault(); markNpaSample(); }
+});
+
+// ── 3. NEAR POINT OF ACCOMMODATION (NPA) & REFOCUS SPEED ─────────────────────
+let npaSamples = [];
+function updateNpaTargetSizes() {
+  const pt6 = Math.max(7, 6 * 0.3528 * state.pxPerMm);
+  const pt8 = Math.max(9, 8 * 0.3528 * state.pxPerMm);
+  $('#npa-fine-1').style.fontSize = pt8.toFixed(1) + 'px';
+  $('#npa-fine-2').style.fontSize = pt6.toFixed(1) + 'px';
+}
+
+function markNpaSample() {
+  const d = Math.round(activeDistCm() * 10) / 10;
+  npaSamples.push(d);
+  const avg = npaSamples.reduce((a, b) => a + b, 0) / npaSamples.length;
+  const diopters = 100 / Math.max(5, avg);
+  $('#npa-samples').textContent = `Samples: ${npaSamples.map((x) => x + ' cm').join(', ')}  →  Avg NPA: ${avg.toFixed(1)} cm (${diopters.toFixed(2)} D)`;
+  $('#npa-save-btn').disabled = false;
+}
+$('#npa-mark-btn').addEventListener('click', markNpaSample);
+$('#npa-clear-btn').addEventListener('click', () => {
+  npaSamples = [];
+  $('#npa-samples').textContent = 'No samples yet.';
+  $('#npa-save-btn').disabled = true;
+});
+$('#npa-save-btn').addEventListener('click', () => {
+  if (!npaSamples.length) return;
+  const avg = npaSamples.reduce((a, b) => a + b, 0) / npaSamples.length;
+  const diopters = 100 / Math.max(5, avg);
+  recordEntry('Near Focus (NPA)', `${avg.toFixed(1)} cm (${diopters.toFixed(2)} D)`, {
+    npaCm: Number(avg.toFixed(1)), amplitudeD: Number(diopters.toFixed(2)), samples: [...npaSamples],
+  });
+  $('#npa-save-btn').textContent = 'Saved ✓';
+  setTimeout(() => { $('#npa-save-btn').textContent = 'Save NPA Session'; }, 1400);
+});
+
+let refocusStart = null;
+$('#refocus-btn').addEventListener('click', () => {
+  if (!refocusStart) {
+    refocusStart = performance.now();
+    $('#refocus-btn').textContent = 'Locked Sharp! (Click Now)';
+    $('#refocus-btn').classList.add('sage');
+    $('#refocus-log').textContent = 'Timer running — look at the fine text above…';
+  } else {
+    const ms = Math.round(performance.now() - refocusStart);
+    refocusStart = null;
+    $('#refocus-btn').textContent = 'Start Far → Near Timer';
+    $('#refocus-btn').classList.remove('sage');
+    const sec = (ms / 1000).toFixed(2);
+    $('#refocus-val').textContent = sec + ' s';
+    $('#refocus-log').textContent = `Saved: ${sec} s far-to-near focus lock` + (ms > 1500 ? ' (sluggish refocus)' : ' (brisk)');
+    recordEntry('Refocus Speed', `${sec} s (far → near)`, { refocusMs: ms });
+  }
+});
+
+// ── 4. DUOCHROME (RED-GREEN BALANCE) ─────────────────────────────────────────
+const duo = { trial: 0, picks: [], swapped: false };
+function renderDuochrome() {
+  duo.swapped = Math.random() < 0.5;
+  const ringSvg = `<svg width="92" height="92" viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="36" fill="none" stroke="#090a0c" stroke-width="9"/>
+    <circle cx="50" cy="50" r="14" fill="none" stroke="#090a0c" stroke-width="7"/>
+  </svg>`;
+  const letters = `<div style="font:700 26px/1 var(--mono);letter-spacing:.18em;color:#090a0c">O C D</div>`;
+  const left = $('#duo-left-panel');
+  const right = $('#duo-right-panel');
+  left.className = 'duo-side ' + (duo.swapped ? 'duo-green' : 'duo-red');
+  right.className = 'duo-side ' + (duo.swapped ? 'duo-red' : 'duo-green');
+  left.innerHTML = ringSvg + letters;
+  right.innerHTML = ringSvg + letters;
+  $('#duo-trial-meta').textContent = `Trial ${duo.trial + 1} of 3 · Look naturally without squinting`;
+}
+renderDuochrome();
+
+$$('[data-duo]').forEach((b) => b.addEventListener('click', () => {
+  duo.picks.push(b.dataset.duo);
+  duo.trial++;
+  if (duo.trial < 3) {
+    renderDuochrome();
+  } else {
+    const counts = { red: 0, equal: 0, green: 0 };
+    duo.picks.forEach((p) => counts[p]++);
+    let verdict = 'equal';
+    if (counts.green >= 2) verdict = 'green';
+    else if (counts.red >= 2) verdict = 'red';
+
+    const labels = {
+      green: 'Green sharper (possible over-minus)',
+      red: 'Red sharper (under-corrected / accommodative lag)',
+      equal: 'Balanced (red = green)',
+    };
+    recordEntry('Duochrome', labels[verdict], { verdict, picks: [...duo.picks] });
+
+    const el = $('#duo-result');
+    el.style.display = 'block';
+    el.className = 'insight-banner ' + (verdict === 'equal' ? 'good' : 'warn');
+    el.innerHTML = `<strong>Saved: ${labels[verdict]}</strong> (trials: ${duo.picks.join(', ')})<br>` +
+      (verdict === 'green'
+        ? 'Green appearing crisper in minus contacts is a classic sign the lens power may be slightly too strong for this distance.'
+        : verdict === 'red'
+          ? 'Red appearing crisper at near often reflects accommodative lag or slight under-correction.'
+          : 'Chromatic focus looks well balanced at this distance.');
+    duo.trial = 0; duo.picks = [];
+    renderDuochrome();
+  }
+}));
+
+// ── 5. ASTIGMATISM SUNBURST FAN ──────────────────────────────────────────────
+const astigSelected = new Set();
+function buildAstigSvg() {
+  const svg = $('#astig-svg');
+  svg.innerHTML = '';
+  const cx = 160, cy = 160, rIn = 26, rOut = 128;
+  for (let deg = 0; deg < 180; deg += 15) {
+    const rad = (deg * Math.PI) / 180;
+    const x1 = cx + Math.cos(rad) * rIn, y1 = cy - Math.sin(rad) * rIn;
+    const x2 = cx + Math.cos(rad) * rOut, y2 = cy - Math.sin(rad) * rOut;
+    const x3 = cx - Math.cos(rad) * rIn, y3 = cy + Math.sin(rad) * rIn;
+    const x4 = cx - Math.cos(rad) * rOut, y4 = cy + Math.sin(rad) * rOut;
+
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.dataset.deg = deg; g.style.cursor = 'pointer';
+
+    const hit = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    hit.setAttribute('x1', x4); hit.setAttribute('y1', y4);
+    hit.setAttribute('x2', x2); hit.setAttribute('y2', y2);
+    hit.setAttribute('stroke', 'transparent'); hit.setAttribute('stroke-width', '14');
+    g.appendChild(hit);
+
+    for (const [ax, ay, bx, by] of [[x1, y1, x2, y2], [x3, y3, x4, y4]]) {
+      const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      l.setAttribute('x1', ax); l.setAttribute('y1', ay);
+      l.setAttribute('x2', bx); l.setAttribute('y2', by);
+      l.setAttribute('stroke', '#101214'); l.setAttribute('stroke-width', '2.4');
+      l.classList.add('spoke');
+      g.appendChild(l);
+    }
+
+    const tx = cx + Math.cos(rad) * (rOut + 16);
+    const ty = cy - Math.sin(rad) * (rOut + 16) + 4;
+    const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    t.setAttribute('x', tx); t.setAttribute('y', ty);
+    t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-size', '10');
+    t.setAttribute('font-family', 'IBM Plex Mono, monospace'); t.setAttribute('fill', '#555');
+    t.textContent = deg + '°';
+    g.appendChild(t);
+
+    g.addEventListener('click', () => {
+      if (astigSelected.has(deg)) astigSelected.delete(deg);
+      else astigSelected.add(deg);
+      updateAstigHighlights();
+    });
+    svg.appendChild(g);
+  }
+  const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  c.setAttribute('cx', cx); c.setAttribute('cy', cy); c.setAttribute('r', '5');
+  c.setAttribute('fill', '#d9481f');
+  svg.appendChild(c);
+}
+buildAstigSvg();
+
+function updateAstigHighlights() {
+  $$('#astig-svg g').forEach((g) => {
+    const on = astigSelected.has(Number(g.dataset.deg));
+    g.querySelectorAll('.spoke').forEach((l) => {
+      l.setAttribute('stroke', on ? '#d9481f' : '#101214');
+      l.setAttribute('stroke-width', on ? '4' : '2.4');
+    });
+  });
+  const arr = [...astigSelected].sort((a, b) => a - b);
+  $('#astig-selected-label').textContent = arr.length ? arr.map((d) => d + '°').join(', ') : 'None selected';
+}
+
+$('#astig-clear-btn').addEventListener('click', () => { astigSelected.clear(); updateAstigHighlights(); });
+$('#astig-equal-btn').addEventListener('click', () => {
+  astigSelected.clear(); updateAstigHighlights();
+  recordEntry('Astigmatism', 'All meridians equal', { axes: [] });
+  $('#astig-result').style.display = 'block';
+  $('#astig-result').className = 'insight-banner good';
+  $('#astig-result').innerHTML = '<strong>Saved:</strong> All meridians equally sharp.';
+});
+$('#astig-save-btn').addEventListener('click', () => {
+  const arr = [...astigSelected].sort((a, b) => a - b);
+  if (!arr.length) { alert('Tap one or more sharper axes first, or click "All Lines Equally Sharp".'); return; }
+  const txt = `Sharper along ${arr.map((d) => d + '°').join(', ')}`;
+  recordEntry('Astigmatism', txt, { axes: arr });
+  $('#astig-result').style.display = 'block';
+  $('#astig-result').className = 'insight-banner warn';
+  $('#astig-result').innerHTML = `<strong>Saved:</strong> ${txt}.`;
+});
+
+// ── 6. TEAR-FILM BREAKUP & CONTRAST SENSITIVITY ──────────────────────────────
+let tearStart = null, tearInterval = null;
+function stopTearTimer(reason) {
+  if (!tearStart) return;
+  const sec = (performance.now() - tearStart) / 1000;
+  tearStart = null; clearInterval(tearInterval); state.lastBlinkCallback = null;
+  $('#tear-btn').textContent = 'Start Stare Timer';
+  $('#tear-btn').classList.remove('danger'); $('#tear-btn').classList.add('primary');
+  $('#tear-timer-val').textContent = sec.toFixed(1) + ' s';
+  const note = sec < 5 ? 'rapid breakup (likely dry eye / lens dehydration)' : sec < 10 ? 'borderline tear stability' : 'healthy tear stability';
+  $('#tear-status').textContent = `Saved: ${sec.toFixed(1)} s (${reason}) — ${note}`;
+  recordEntry('Tear Stability', `${sec.toFixed(1)} s (${note})`, { seconds: Number(sec.toFixed(1)), reason });
+}
+
+$('#tear-btn').addEventListener('click', () => {
+  if (!tearStart) {
+    tearStart = performance.now();
+    $('#tear-btn').textContent = 'Blurred / Blinked! (Stop)';
+    $('#tear-btn').classList.remove('primary'); $('#tear-btn').classList.add('danger');
+    $('#tear-status').textContent = 'Staring… tap when text hazes or you blink';
+    tearInterval = setInterval(() => {
+      if (tearStart) $('#tear-timer-val').textContent = ((performance.now() - tearStart) / 1000).toFixed(1) + ' s';
+    }, 100);
+    state.lastBlinkCallback = () => {
+      if (tearStart && performance.now() - tearStart > 1200) stopTearTimer('camera blink');
+    };
+  } else {
+    stopTearTimer('manual tap');
+  }
+});
+
+const cs = { active: false, logCS: 0.45, target: null, trials: 0, misses: 0 };
+const csBtnWrap = $('#cs-buttons');
+SLOAN.forEach((ch) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = ch;
+  b.addEventListener('click', () => answerCS(ch));
+  csBtnWrap.appendChild(b);
+});
+
+function renderCS() {
+  cs.target = SLOAN[Math.floor(Math.random() * SLOAN.length)];
+  const contrast = Math.pow(10, -cs.logCS);
+  const v = Math.max(16, Math.min(245, Math.round(247 * (1 - contrast))));
+  $('#cs-display').textContent = cs.target;
+  $('#cs-display').style.color = `rgb(${v},${v},${v})`;
+  $('#cs-trial-info').textContent = `Trial ${cs.trials + 1} · Identify the faded letter`;
+  $('#cs-contrast-info').textContent = `logCS ${cs.logCS.toFixed(2)} (${(contrast * 100).toFixed(1)}% contrast)`;
+}
+
+$('#cs-start-btn').addEventListener('click', () => {
+  cs.active = true; cs.logCS = 0.45; cs.trials = 0; cs.misses = 0;
+  $('#cs-result').style.display = 'none'; $('#cs-buttons').style.display = 'grid';
+  renderCS();
+});
+
+function answerCS(ch) {
+  if (!cs.active) return;
+  cs.trials++;
+  if (ch === cs.target) {
+    cs.misses = 0;
+    cs.logCS = Math.min(2.1, Math.round((cs.logCS + 0.15) * 100) / 100);
+    if (cs.logCS >= 2.1) finishCS(); else renderCS();
+  } else {
+    cs.misses++;
+    if (cs.misses >= 2) finishCS(); else renderCS();
+  }
+}
+
+function finishCS() {
+  cs.active = false; $('#cs-buttons').style.display = 'none';
+  const score = Math.max(0.3, Math.round((cs.logCS - 0.15) * 100) / 100);
+  $('#cs-status').textContent = `logCS ${score.toFixed(2)}`;
+  recordEntry('Contrast', `logCS ${score.toFixed(2)}`, { logCS: score });
+  const el = $('#cs-result');
+  el.style.display = 'block';
+  el.className = 'insight-banner ' + (score >= 1.5 ? 'good' : 'warn');
+  el.innerHTML = `<strong>Saved: logCS ${score.toFixed(2)}</strong>` +
+    (score < 1.5 ? ' — reduced contrast sensitivity can occur with lens deposits, tear-film haze, or refractive error.' : ' — strong low-contrast sensitivity on this screen.');
+}
+
+// ── 7. AMSLER GRID & DOUBLING CHECK ──────────────────────────────────────────
+let amslerMarks = [], amslerDrawing = false;
+
+function drawAmsler() {
+  const c = $('#amsler-canvas');
+  const ctx = c.getContext('2d');
+  const size = c.width;
+  ctx.fillStyle = '#0d0f12'; ctx.fillRect(0, 0, size, size);
+  const cells = 20, step = size / cells;
+  ctx.strokeStyle = 'rgba(233,228,217,0.75)'; ctx.lineWidth = 1;
+  for (let i = 0; i <= cells; i++) {
+    const p = Math.round(i * step) + 0.5;
+    ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, size); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(size, p); ctx.stroke();
+  }
+  ctx.fillStyle = '#ff6a3d'; ctx.beginPath(); ctx.arc(size / 2, size / 2, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,106,61,0.45)';
+  for (const m of amslerMarks) { ctx.beginPath(); ctx.arc(m.x * size, m.y * size, 11, 0, Math.PI * 2); ctx.fill(); }
+  $('#amsler-marks-count').textContent = `${amslerMarks.length} marks`;
+}
+
+function addAmslerPoint(ev) {
+  const c = $('#amsler-canvas'), r = c.getBoundingClientRect();
+  const x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height;
+  if (x >= 0 && x <= 1 && y >= 0 && y <= 1) {
+    amslerMarks.push({ x: Number(x.toFixed(3)), y: Number(y.toFixed(3)) });
+    drawAmsler();
+  }
+}
+$('#amsler-canvas').addEventListener('pointerdown', (e) => { amslerDrawing = true; addAmslerPoint(e); });
+$('#amsler-canvas').addEventListener('pointermove', (e) => { if (amslerDrawing) addAmslerPoint(e); });
+window.addEventListener('pointerup', () => { amslerDrawing = false; });
+
+$('#amsler-clear-btn').addEventListener('click', () => { amslerMarks = []; drawAmsler(); });
+$('#amsler-clean-btn').addEventListener('click', () => {
+  amslerMarks = []; drawAmsler();
+  recordEntry('Amsler Grid', 'No distortion reported', { marks: 0 });
+  $('#amsler-clean-btn').textContent = 'Saved ✓';
+  setTimeout(() => { $('#amsler-clean-btn').textContent = 'Grid Looks Completely Straight'; }, 1400);
+});
+$('#amsler-save-btn').addEventListener('click', () => {
+  recordEntry('Amsler Grid', `${amslerMarks.length} distorted zone(s) marked`, { marks: amslerMarks.length });
+  $('#amsler-save-btn').textContent = 'Saved ✓';
+  setTimeout(() => { $('#amsler-save-btn').textContent = 'Save Marked Areas'; }, 1400);
+});
+
+$$('[data-dbl]').forEach((b) => b.addEventListener('click', () => {
+  const v = b.dataset.dbl;
+  const map = {
+    none: { txt: 'Single & crisp', cls: 'good', note: 'No ghosting or diplopia detected.' },
+    monocular: { txt: 'Monocular ghosting/shadow', cls: 'warn', note: 'Ghosting persisting with one eye closed points to optical blur in that eye (astigmatism, dry tear film, lens deposits, or over-correction).' },
+    binocular: { txt: 'Binocular doubling (clears w/ 1 eye)', cls: 'signal', note: 'Doubling disappearing with one eye covered points to binocular convergence/vergence strain.' },
+  };
+  recordEntry('Doubling Check', map[v].txt, { type: v });
+  const el = $('#dbl-result');
+  el.style.display = 'block'; el.className = 'insight-banner ' + map[v].cls;
+  el.innerHTML = `<strong>Saved: ${map[v].txt}</strong> — ${map[v].note}`;
+}));
+
+// ── 8. HISTORY, COMPARISON & EXPORT ──────────────────────────────────────────
+function updateHistCount() { $('#hist-count').textContent = getHistory().length; }
+
+function renderHistory() {
+  const all = getHistory();
+  const fw = $('#hist-filter-wear').value;
+  const fe = $('#hist-filter-eye').value;
+  const filtered = all.filter((x) => (fw === 'all' || x.wear === fw) && (fe === 'all' || x.eye === fe));
+
+  const compWrap = $('#compare-cards');
+  compWrap.innerHTML = ['contacts', 'glasses', 'bare'].map((g) => {
+    const rows = all.filter((x) => x.wear === g);
+    const ac = rows.filter((x) => x.testType === 'Acuity');
+    const npa = rows.filter((x) => x.testType === 'Near Focus (NPA)');
+    const duoRows = rows.filter((x) => x.testType === 'Duochrome');
+    const avgLog = ac.length ? (ac.reduce((s, r) => s + r.metrics.logMAR, 0) / ac.length) : null;
+    const avgNpa = npa.length ? (npa.reduce((s, r) => s + r.metrics.npaCm, 0) / npa.length) : null;
+    const lastDuo = duoRows[0] ? duoRows[0].metrics.verdict : '—';
+    return `<div class="card">
+      <div class="card-title"><span class="badge ${g}">${g}</span><span>${rows.length} tests</span></div>
+      <div style="font:500 12.5px/1.6 var(--mono);color:var(--bone-2)">
+        <div>Acuity: <strong style="color:var(--bone)">${avgLog !== null ? logMARToSnellen(avgLog) + ' (' + avgLog.toFixed(2) + ')' : '—'}</strong></div>
+        <div>Near Point: <strong style="color:var(--bone)">${avgNpa !== null ? avgNpa.toFixed(1) + ' cm' : '—'}</strong></div>
+        <div>Duochrome: <strong style="color:var(--bone)">${lastDuo}</strong></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const tbody = $('#hist-tbody');
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="8" style="color:var(--bone-3);text-align:center;padding:22px">No measurements recorded yet for this filter.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.map((r) => {
+    const dt = new Date(r.ts);
+    const timeStr = dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + dt.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    const camStr = [
+      r.wearDetected && r.wearDetected !== 'camera_off' ? r.wearDetected.replace('_', ' ') : null,
+      r.blinkPerMin !== null && r.blinkPerMin !== undefined ? `blink ${r.blinkPerMin}/m` : null,
+      r.squintPct !== null && r.squintPct !== undefined ? `squint ${r.squintPct}%` : null,
+    ].filter(Boolean).join(' · ') || '—';
+    return `<tr>
+      <td class="mono">${timeStr}</td>
+      <td><strong>${r.testType}</strong></td>
+      <td><span class="badge ${r.wear}">${r.wear}${r.lensType && r.lensType !== 'none' ? '·' + r.lensType.slice(0, 3) : ''}</span></td>
+      <td class="mono">${r.eye}</td>
+      <td class="mono">${r.distCm} cm${r.vertexAdjPct ? '*' : ''}</td>
+      <td>${r.summary}</td>
+      <td class="mono" style="color:var(--bone-3)">${camStr}</td>
+      <td><button type="button" class="btn sm" data-del="${r.id}" aria-label="Delete entry">×</button></td>
+    </tr>`;
+  }).join('');
+
+  $$('[data-del]').forEach((b) => b.addEventListener('click', () => {
+    saveHistory(getHistory().filter((x) => x.id !== b.dataset.del));
+    renderHistory();
+  }));
+}
+
+$('#hist-filter-wear').addEventListener('change', renderHistory);
+$('#hist-filter-eye').addEventListener('change', renderHistory);
+
+$('#export-md-btn').addEventListener('click', async () => {
+  const hist = getHistory();
+  const hyps = evaluateHypotheses(hist);
+  const lines = [
+    '# Self-Recorded EyeLab Report',
+    `Generated: ${new Date().toLocaleString()}`,
+    `Rx Note: ${state.rx || 'N/A'} | Age: ${state.age || 'N/A'}`,
+    '',
+    '## Top Automated Screening Signals',
+    ...(hyps.length ? hyps.map((h) => `- **${h.title}** (${h.score}%): ${h.evidence}`) : ['- No automated signals yet.']),
+    '',
+    '## Measurement Log',
+    '| Date | Test | Wearing | Eye | Distance | Result | Telemetry |',
+    '|---|---|---|---|---|---|---|',
+    ...hist.map((r) => `| ${r.ts.slice(0, 16).replace('T', ' ')} | ${r.testType} | ${r.wear}/${r.lensType || 'n/a'} (${r.fatigue}) | ${r.eye} | ${r.distCm} cm (${r.distSource}) | ${r.summary} | frames:${r.wearDetected || 'off'} blink:${r.blinkPerMin ?? 'n/a'} squint:${r.squintPct ?? 'n/a'}% |`),
+  ];
+  try {
+    await navigator.clipboard.writeText(lines.join('\n'));
+    $('#export-md-btn').textContent = 'Copied Report ✓';
+    setTimeout(() => { $('#export-md-btn').textContent = 'Copy Optometrist Report'; }, 1600);
+  } catch (e) { alert('Copy failed — use Export JSON instead.'); }
+});
+
+$('#export-json-btn').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(getHistory(), null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `eyelab-log-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+});
+
+$('#import-json-input').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (Array.isArray(data)) {
+      const merged = [...data, ...getHistory()];
+      const seen = new Set();
+      saveHistory(merged.filter((x) => x && x.id && !seen.has(x.id) && seen.add(x.id)));
+      renderHistory();
+    }
+  } catch (err) { alert('Invalid JSON file.'); }
+});
+
+$('#clear-hist-btn').addEventListener('click', () => {
+  if (confirm('Clear all saved vision measurements from this browser?')) {
+    saveHistory([]);
+    renderHistory();
+  }
+});
+
+// ── 9. EYE TRAINER (Accommodative Rock, Blink Rehab, Pursuit, Vergence) ──────
+// Drill 1: Real-World Far <-> Near Accommodative Rock
+const rock = { active: false, phase: 'far', cycles: 0, phaseStart: 0, nearTimes: [], timerId: null };
+function randomLetters5() {
+  return Array.from({ length: 5 }, () => SLOAN[Math.floor(Math.random() * SLOAN.length)]).join(' ');
+}
+function updateRockUI() {
+  $('#rock-status').textContent = `${rock.cycles} cycle${rock.cycles === 1 ? '' : 's'}`;
+  if (!rock.active) {
+    $('#rock-phase-label').textContent = 'Ready · 10-cycle accommodative facility drill';
+    $('#rock-prompt').textContent = 'Press Start Rock Drill';
+    $('#rock-letters').style.opacity = '0.35';
+    return;
+  }
+  if (rock.phase === 'far') {
+    $('#rock-phase-label').textContent = `Cycle ${rock.cycles + 1} · LOOK FAR (≥ 6 m away)`;
+    $('#rock-prompt').innerHTML = 'Look at a <span style="color:#d9481f">FAR object</span> across the room / window';
+    $('#rock-letters').style.opacity = '0.12';
+    $('#rock-btn').textContent = 'Far is Sharp → Switch to Near';
+  } else {
+    $('#rock-phase-label').textContent = `Cycle ${rock.cycles + 1} · FOCUS NEAR (screen)`;
+    $('#rock-prompt').innerHTML = 'Lock onto the <span style="color:#2f6b3a">NEAR letters</span> below';
+    $('#rock-letters').textContent = randomLetters5();
+    $('#rock-letters').style.opacity = '1';
+    $('#rock-btn').textContent = 'Near is Sharp → Switch to Far';
+  }
+}
+
+$('#rock-btn').addEventListener('click', () => {
+  if (!rock.active) {
+    rock.active = true; rock.phase = 'far'; rock.cycles = 0; rock.nearTimes = [];
+    rock.phaseStart = performance.now();
+    $('#rock-stop-btn').style.display = 'inline-flex';
+    rock.timerId = setInterval(() => {
+      $('#rock-timer').textContent = ((performance.now() - rock.phaseStart) / 1000).toFixed(1) + ' s';
+    }, 100);
+    updateRockUI();
+  } else if (rock.phase === 'far') {
+    rock.phase = 'near';
+    rock.phaseStart = performance.now();
+    updateRockUI();
+  } else {
+    rock.nearTimes.push(performance.now() - rock.phaseStart);
+    rock.cycles++;
+    rock.phase = 'far';
+    rock.phaseStart = performance.now();
+    updateRockUI();
+  }
+});
+
+$('#rock-stop-btn').addEventListener('click', () => {
+  rock.active = false;
+  clearInterval(rock.timerId);
+  $('#rock-stop-btn').style.display = 'none';
+  $('#rock-btn').textContent = 'Start Far ↔ Near Drill';
+  const avgNear = rock.nearTimes.length
+    ? Math.round(rock.nearTimes.reduce((a, b) => a + b, 0) / rock.nearTimes.length)
+    : 0;
+  if (rock.cycles > 0) {
+    recordEntry('Eye Trainer', `Far↔Near Rock: ${rock.cycles} cycles (avg near lock ${(avgNear / 1000).toFixed(2)}s)`, {
+      drill: 'accommodative_rock', cycles: rock.cycles, avgNearMs: avgNear,
+    });
+  }
+  updateRockUI();
+});
+
+// Drill 2: Full-Blink & Tear-Film Rehab Coach
+const blinkCoach = { active: false, count: 0, target: 10, inFullClose: false };
+function registerFullBlink(source) {
+  if (!blinkCoach.active) return;
+  blinkCoach.count++;
+  $('#blink-coach-count').textContent = `${blinkCoach.count} / ${blinkCoach.target} full blinks`;
+  $('#blink-coach-cue').textContent = `Full blink #${blinkCoach.count} verified (${source}) — pause 2s, then blink again`;
+  if (blinkCoach.count >= blinkCoach.target) {
+    blinkCoach.active = false;
+    $('#blink-coach-start').textContent = 'Start 10-Blink Set';
+    $('#blink-coach-tap').style.display = 'none';
+    $('#blink-coach-cue').textContent = 'Set complete! Tear film refreshed.';
+    recordEntry('Eye Trainer', `Full-Blink Rehab: ${blinkCoach.target} complete blinks`, {
+      drill: 'full_blink_rehab', count: blinkCoach.target,
+    });
+  }
+}
+
+$('#blink-coach-start').addEventListener('click', () => {
+  blinkCoach.active = true; blinkCoach.count = 0; blinkCoach.inFullClose = false;
+  $('#blink-coach-count').textContent = `0 / ${blinkCoach.target} full blinks`;
+  $('#blink-coach-cue').textContent = 'Close eyelids completely → gentle 1s squeeze → open smoothly';
+  $('#blink-coach-start').textContent = 'Restart Set';
+  $('#blink-coach-tap').style.display = 'inline-flex';
+});
+$('#blink-coach-tap').addEventListener('click', () => registerFullBlink('manual'));
+
+// Hook into live blink closure from camera (called via interval polling state)
+setInterval(() => {
+  if (state.tab !== 'trainer') return;
+  const raw = state.camRunning && state.facePresent ? (state.blinkAvg || 0) : 0;
+  const pct = Math.round(raw * 100);
+  $('#blink-closure-pct').textContent = state.camRunning ? `${pct}% closure` : 'cam off';
+  $('#blink-closure-bar').style.width = pct + '%';
+  if (blinkCoach.active && state.camRunning && state.facePresent) {
+    if (raw > 0.68 && !blinkCoach.inFullClose) {
+      blinkCoach.inFullClose = true;
+    } else if (raw < 0.25 && blinkCoach.inFullClose) {
+      blinkCoach.inFullClose = false;
+      registerFullBlink('AI verified');
+    }
+  }
+}, 90);
+
+// Drill 3: Smooth Pursuit & Saccades Canvas
+const pursuit = { active: false, mode: 'horiz', raf: null, start: 0, durationMs: 30000, headMoves: 0, lastSacc: 0, sx: 0.5, sy: 0.5 };
+$$('#seg-pursuit button').forEach((b) => b.addEventListener('click', () => {
+  pursuit.mode = b.dataset.pmode;
+  $$('#seg-pursuit button').forEach((x) => x.classList.toggle('active', x === b));
+}));
+
+function drawPursuitFrame(now) {
+  const c = $('#pursuit-canvas');
+  const ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  ctx.fillStyle = '#0b0d10';
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle center crosshair
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(W / 2, 16); ctx.lineTo(W / 2, H - 16); ctx.moveTo(16, H / 2); ctx.lineTo(W - 16, H / 2); ctx.stroke();
+
+  const elapsed = (now - pursuit.start) / 1000;
+  let nx = 0.5, ny = 0.5;
+  if (pursuit.mode === 'horiz') {
+    nx = 0.5 + 0.42 * Math.sin(elapsed * 1.45);
+    ny = 0.5;
+  } else if (pursuit.mode === 'infinity') {
+    const t = elapsed * 1.25;
+    nx = 0.5 + 0.40 * Math.sin(t);
+    ny = 0.5 + 0.34 * Math.sin(t * 2) * 0.7;
+  } else if (pursuit.mode === 'circle') {
+    const t = elapsed * 1.35;
+    nx = 0.5 + 0.34 * Math.cos(t);
+    ny = 0.5 + 0.36 * Math.sin(t);
+  } else {
+    if (now - pursuit.lastSacc > 1150) {
+      pursuit.lastSacc = now;
+      pursuit.sx = 0.14 + Math.random() * 0.72;
+      pursuit.sy = 0.2 + Math.random() * 0.6;
+    }
+    nx = pursuit.sx; ny = pursuit.sy;
+  }
+
+  // Head stillness check via MediaPipe roll & yaw
+  if (state.camRunning && state.facePresent) {
+    const moved = Math.abs(state.rollDeg) > 7 || Math.abs(state.yawDeg) > 10;
+    if (moved) pursuit.headMoves++;
+    $('#pursuit-head-badge').textContent = moved ? 'Keep head still!' : 'Head steady ✓';
+    $('#pursuit-head-badge').style.color = moved ? 'var(--signal)' : 'var(--sage)';
+  }
+
+  const x = nx * W, y = ny * H;
+  ctx.fillStyle = 'rgba(255,106,61,0.22)';
+  ctx.beginPath(); ctx.arc(x, y, 20, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ff6a3d';
+  ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.fill();
+
+  const rem = Math.max(0, Math.ceil((pursuit.durationMs - (now - pursuit.start)) / 1000));
+  ctx.fillStyle = '#7f7a71';
+  ctx.font = '500 11px IBM Plex Mono, monospace';
+  ctx.fillText(`${pursuit.mode.toUpperCase()} · ${rem}s remaining`, 12, 20);
+
+  if (now - pursuit.start >= pursuit.durationMs) {
+    stopPursuit(true);
+    return;
+  }
+  if (pursuit.active) pursuit.raf = requestAnimationFrame(drawPursuitFrame);
+}
+
+function stopPursuit(completed) {
+  pursuit.active = false;
+  if (pursuit.raf) cancelAnimationFrame(pursuit.raf);
+  $('#pursuit-toggle').textContent = 'Start 30s Drill';
+  if (completed) {
+    recordEntry('Eye Trainer', `Pursuit (${pursuit.mode}) 30s completed`, {
+      drill: 'pursuit', mode: pursuit.mode, headAlerts: pursuit.headMoves,
+    });
+  }
+}
+
+$('#pursuit-toggle').addEventListener('click', () => {
+  if (!pursuit.active) {
+    pursuit.active = true; pursuit.start = performance.now(); pursuit.lastSacc = 0; pursuit.headMoves = 0;
+    $('#pursuit-toggle').textContent = 'Stop Drill';
+    pursuit.raf = requestAnimationFrame(drawPursuitFrame);
+  } else {
+    stopPursuit(false);
+  }
+});
+
+// Drill 4: Vergence Relaxation (Parallel Free-Fusion Stereogram)
+function renderVergence() {
+  const sepMm = Number($('#verg-slider').value);
+  $('#verg-sep-label').textContent = sepMm + ' mm';
+  $('#verg-slider-val').textContent = sepMm + ' mm';
+  const prismD = ((sepMm / 10) / Math.max(15, activeDistCm())) * 100;
+  $('#verg-prism-est').textContent = `~${prismD.toFixed(1)} Δ divergence @ ${Math.round(activeDistCm())}cm`;
+
+  const svg = $('#verg-svg');
+  // Map mm to SVG viewBox (500 wide)
+  const sepSvg = Math.min(340, Math.max(90, sepMm * 4.6));
+  const xL = 250 - sepSvg / 2;
+  const xR = 250 + sepSvg / 2;
+  svg.innerHTML = `
+    <g stroke="#e9e4d9" fill="none">
+      <circle cx="${xL}" cy="65" r="28" stroke-width="4"/>
+      <circle cx="${xL}" cy="65" r="10" stroke-width="2" stroke="#9fd0ff"/>
+      <line x1="${xL}" y1="22" x2="${xL}" y2="34" stroke="#ff6a3d" stroke-width="3.5"/>
+      <circle cx="${xR}" cy="65" r="28" stroke-width="4"/>
+      <circle cx="${xR}" cy="65" r="10" stroke-width="2" stroke="#9fd0ff"/>
+      <line x1="${xR}" y1="96" x2="${xR}" y2="108" stroke="#8fb996" stroke-width="3.5"/>
+    </g>
+  `;
+}
+$('#verg-slider').addEventListener('input', renderVergence);
+$('#verg-save-btn').addEventListener('click', () => {
+  const sepMm = Number($('#verg-slider').value);
+  recordEntry('Eye Trainer', `Vergence parallel fusion at ${sepMm} mm`, { drill: 'vergence_fusion', sepMm });
+  $('#verg-save-btn').textContent = 'Logged ✓';
+  setTimeout(() => { $('#verg-save-btn').textContent = 'Log Successful Fusion'; }, 1400);
+});
+renderVergence();
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+loadSaved();
+syncCtxUI();
+const initPxW = Math.round(state.pxPerMm * CARD_MM);
+$('#cal-slider').value = Math.max(160, Math.min(620, initPxW));
+updateCalCard(Number($('#cal-slider').value));
+updateTopBarStats();
+updateNpaTargetSizes();
+updateHistCount();
+renderExpertSystem();
+</script>
+</body>
+</html>

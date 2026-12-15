@@ -461,6 +461,12 @@ if (existsSync(join(TEMPLATES, "emdr.html"))) {
     write("sw.js", render(swTpl, { cacheVersion }));
   }
 }
+if (existsSync(join(TEMPLATES, "eyelab.html"))) {
+  const eyelabHtml = render(tpl("eyelab.html"), {
+    siteTitle: SITE_TITLE, author: AUTHOR, canonical: `${ORIGIN}/eyelab/`,
+  });
+  write("eyelab/index.html", eyelabHtml);
+}
 write("404.html", render(tpl("404.html"), { siteTitle: SITE_TITLE }));
 if (!existsSync(join(DIST, "robots.txt"))) write("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}/sitemap.xml\n`);
 if (!existsSync(join(DIST, "CNAME"))) write("CNAME", "yrashk.com\n");
@@ -476,7 +482,7 @@ write("feed_rss_updated.xml", rss(byUpdated, "/feed_rss_updated.xml", `${SITE_TI
 const byTag = new Map();
 for (const p of byCreated) for (const t of p.tags) (byTag.get(t) ?? byTag.set(t, []).get(t)).push(p);
 for (const [tag, ps] of byTag) write(`rss/${tag}.xml`, rss(ps, `/rss/${encodeURI(tag)}.xml`, `${SITE_TITLE} — ${tag}`, (p) => p.date));
-write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.w3.org/1999/sitemaps/0.9">\n  <url><loc>${ORIGIN}/</loc></url>\n  <url><loc>${ORIGIN}/emdr/</loc></url>\n${listed.map((p) => `  <url><loc>${ORIGIN}${p.permalink}</loc><lastmod>${p.updated ?? p.date}</lastmod></url>`).join("\n")}\n</urlset>\n`);
+write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.w3.org/1999/sitemaps/0.9">\n  <url><loc>${ORIGIN}/</loc></url>\n  <url><loc>${ORIGIN}/emdr/</loc></url>\n  <url><loc>${ORIGIN}/eyelab/</loc></url>\n${listed.map((p) => `  <url><loc>${ORIGIN}${p.permalink}</loc><lastmod>${p.updated ?? p.date}</lastmod></url>`).join("\n")}\n</urlset>\n`);
 
 // 7. redirect stubs for retired pages (they honour the site theme too: site/DATA.md "Theme contract")
 const PREPAINT = `<script>(function(){var t='dark';try{var q=new URLSearchParams(location.search).get('theme');if(q==='paper'||q==='dark'){localStorage.setItem('yr-theme',q);t=q;}else{t=localStorage.getItem('yr-theme')==='paper'?'paper':'dark';}}catch(e){}document.documentElement.setAttribute('data-theme',t);})()</script>`;
