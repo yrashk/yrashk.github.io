@@ -660,6 +660,18 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
       </div>
     </div>
 
+    <!-- Live Distance Scale Calibration Bar (visible when scale: on) -->
+    <div id="scale-cal-bar" style="display:none;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 14px;background:var(--sage-dim);border-bottom:1px solid color-mix(in oklab,var(--sage) 45%,var(--line));font:500 12px/1.3 var(--mono);color:var(--bone)">
+      <span id="scale-cal-readout">Scale basis: 1.25× @ 45 cm</span>
+      <div class="btn-row">
+        <button id="scale-smaller-btn" class="btn sm" type="button" data-speak="Make distance scaling slightly smaller">✌️ Smaller (−)</button>
+        <button id="scale-bigger-btn" class="btn sm" type="button" data-speak="Make distance scaling larger">☝️ Bigger (+)</button>
+        <button id="scale-lock-btn" class="btn sm primary" type="button" data-speak="Lock this exact distance and size as your readable baseline">👍 I Can Read Here</button>
+        <button id="scale-hand-btn" class="btn sm ice" type="button" data-speak="Use hand gestures anywhere: 1 finger bigger, 2 fingers smaller, thumbs up to lock I can read here">🖐️ Hand Tune: Off</button>
+        <button id="scale-reset-btn" class="btn sm" type="button">Reset</button>
+      </div>
+    </div>
+
     <!-- Mobile horizontal tabs -->
     <nav class="mobile-tabs" id="mobile-tabs" aria-label="Vision tests">
       <button type="button" data-tab="expert" class="active">Expert AI</button>
@@ -4123,19 +4135,40 @@ $('#text-size-btn').addEventListener('click', () => {
   speak(next ? 'Large text mode enabled.' : 'Standard text size.', { priority: true });
 });
 
-// ── Distance-Locked Linear UI Scaling (Continuous 60fps Constant Visual Angle) ─
+// ── Distance-Locked Linear UI Scaling (Continuous 60fps + Hand 'I Can Read Here') ─
 const STORE_AUTOSCALE = 'yr-vision-autoscale-v1';
-const SCALE_REF_CM = 45; // 1.00x at 45 cm; linearly scales 0.75x..1.85x with live distance
+const STORE_SCALE_GAIN = 'yr-vision-scalegain-v1';
+const SCALE_REF_CM = 45;
 let autoScaleOn = false;
-let smoothedScale = 1.0;
+let userScaleGain = 1.25; // personalized multiplier at 45 cm (range 0.7..2.6 -> total scale up to 3.2x!)
+let smoothedScale = 1.25;
 let autoScaleRaf = null;
+let scaleHandOn = false;
+let scaleHandTimer = null;
+let lastScaleHandAt = 0;
+
+try {
+  const g = parseFloat(localStorage.getItem(STORE_SCALE_GAIN) || '');
+  if (g >= 0.7 && g <= 2.6) userScaleGain = g;
+} catch (e) {}
+function saveScaleGain() {
+  try { localStorage.setItem(STORE_SCALE_GAIN, userScaleGain.toFixed(3)); } catch (e) {}
+}
+
+function updateScaleBarReadout() {
+  const el = $('#scale-cal-readout');
+  if (!el) return;
+  const d = Math.round(activeDistCm());
+  el.textContent = `Live: ${smoothedScale.toFixed(2)}× @ ${d} cm · Basis: ${userScaleGain.toFixed(2)}× @ ${SCALE_REF_CM} cm` + (scaleHandOn ? ' · Hand: ☝️+ ✌️− 👍Lock' : '');
+}
 
 function applyDistanceScale(dCm) {
   if (!autoScaleOn) return;
-  const target = Math.max(0.75, Math.min(1.85, dCm / SCALE_REF_CM));
-  smoothedScale += (target - smoothedScale) * 0.14;
+  const target = Math.max(0.85, Math.min(3.2, userScaleGain * (dCm / SCALE_REF_CM)));
+  smoothedScale += (target - smoothedScale) * 0.16;
   document.documentElement.style.setProperty('--dist-scale', smoothedScale.toFixed(4));
   $('#autoscale-btn').textContent = `scale: ${smoothedScale.toFixed(2)}×`;
+  updateScaleBarReadout();
 }
 
 function tickAutoScale() {
@@ -4144,17 +4177,65 @@ function tickAutoScale() {
   autoScaleRaf = requestAnimationFrame(tickAutoScale);
 }
 
+function lockReadableBasis(source) {
+  const d = Math.max(15, activeDistCm());
+  // Anchor current comfortable scale to current distance (boost slightly if still at baseline 1.0x so it feels responsive)
+  userScaleGain = Math.max(0.7, Math.min(2.6, smoothedScale * (SCALE_REF_CM / d)));
+  saveScaleGain();
+  updateScaleBarReadout();
+  $('#scale-lock-btn').textContent = `Locked @ ${Math.round(d)} cm ✓`;
+  setTimeout(() => { $('#scale-lock-btn').textContent = '👍 I Can Read Here'; }, 1600);
+  speak(`Locked! Comfort scale calibrated at ${Math.round(d)} centimeters. Text will now stay this readable as you move closer or further back.`, { priority: true });
+  if (scaleHandOn && source === 'hand') {
+    scaleHandOn = false;
+    clearTimeout(scaleHandTimer);
+    $('#scale-hand-btn').textContent = '🖐️ Hand Tune: Off';
+    updateScaleBarReadout();
+  }
+}
+
+function adjustScaleGain(delta) {
+  userScaleGain = Math.max(0.7, Math.min(2.6, userScaleGain + delta));
+  saveScaleGain();
+  updateScaleBarReadout();
+}
+
+function pollScaleHandGestures() {
+  if (!scaleHandOn || !autoScaleOn) return;
+  const video = $('#cam-video');
+  if (typeof handLandmarker !== 'undefined' && handLandmarker && video && video.readyState >= 2) {
+    const res = handLandmarker.detectForVideo(video, performance.now());
+    const hlm = res.landmarks && res.landmarks[0];
+    if (hlm && hlm.length >= 21 && typeof classifyHandGesture === 'function') {
+      const g = classifyHandGesture(hlm);
+      const now = performance.now();
+      if (g && now - lastScaleHandAt > 1100) {
+        lastScaleHandAt = now;
+        if (g.id === 'bigger') { adjustScaleGain(0.18); speak('Bigger', { priority: true }); }
+        else if (g.id === 'smaller') { adjustScaleGain(-0.14); speak('Smaller', { priority: true }); }
+        else if (g.id === 'clear') { lockReadableBasis('hand'); }
+      }
+    }
+  }
+  scaleHandTimer = setTimeout(pollScaleHandGestures, 180);
+}
+
 function setAutoScale(on, fromUser = false) {
   autoScaleOn = on;
   document.documentElement.setAttribute('data-autoscale', on ? 'true' : 'false');
   $('#autoscale-btn').setAttribute('aria-pressed', on ? 'true' : 'false');
+  $('#scale-cal-bar').style.display = on ? 'flex' : 'none';
   if (on) {
     if (fromUser && !state.camRunning) startCamera();
-    smoothedScale = Math.max(0.75, Math.min(1.85, activeDistCm() / SCALE_REF_CM));
+    smoothedScale = Math.max(0.85, Math.min(3.2, userScaleGain * (activeDistCm() / SCALE_REF_CM)));
     document.documentElement.style.setProperty('--dist-scale', smoothedScale.toFixed(4));
     $('#autoscale-btn').textContent = `scale: ${smoothedScale.toFixed(2)}×`;
+    updateScaleBarReadout();
     if (!autoScaleRaf) autoScaleRaf = requestAnimationFrame(tickAutoScale);
   } else {
+    scaleHandOn = false;
+    clearTimeout(scaleHandTimer);
+    $('#scale-hand-btn').textContent = '🖐️ Hand Tune: Off';
     if (autoScaleRaf) { cancelAnimationFrame(autoScaleRaf); autoScaleRaf = null; }
     document.documentElement.style.setProperty('--dist-scale', '1');
     $('#autoscale-btn').textContent = 'scale: off';
@@ -4165,7 +4246,37 @@ $('#autoscale-btn').addEventListener('click', () => {
   const next = !autoScaleOn;
   setAutoScale(next, true);
   try { localStorage.setItem(STORE_AUTOSCALE, next ? '1' : '0'); } catch (e) {}
-  speak(next ? 'Continuous distance scaling enabled. Everything will smoothly grow as you lean back and shrink as you lean closer.' : 'Distance scaling off.', { priority: true });
+  speak(next ? 'Continuous distance scaling enabled. Use Bigger, Smaller, or Hand Tune and show thumbs up when you can read comfortably.' : 'Distance scaling off.', { priority: true });
+});
+$('#scale-bigger-btn').addEventListener('click', () => adjustScaleGain(0.18));
+$('#scale-smaller-btn').addEventListener('click', () => adjustScaleGain(-0.14));
+$('#scale-lock-btn').addEventListener('click', () => lockReadableBasis('button'));
+$('#scale-reset-btn').addEventListener('click', () => {
+  userScaleGain = 1.25;
+  saveScaleGain();
+  updateScaleBarReadout();
+  speak('Scale basis reset.', { priority: true });
+});
+$('#scale-hand-btn').addEventListener('click', async () => {
+  if (!scaleHandOn) {
+    $('#scale-hand-btn').textContent = 'Loading Hand AI…';
+    if (!state.camRunning) await startCamera();
+    try {
+      await initHandLandmarker();
+      scaleHandOn = true;
+      $('#scale-hand-btn').textContent = '🖐️ Hand Tune: On';
+      updateScaleBarReadout();
+      speak('Hand tuning active. Show one finger for bigger, two fingers for smaller, and thumbs up when you can read comfortably here.', { priority: true });
+      pollScaleHandGestures();
+    } catch (e) {
+      $('#scale-hand-btn').textContent = 'Hand AI Failed';
+    }
+  } else {
+    scaleHandOn = false;
+    clearTimeout(scaleHandTimer);
+    $('#scale-hand-btn').textContent = '🖐️ Hand Tune: Off';
+    updateScaleBarReadout();
+  }
 });
 
 // ── Beginner Guides & Welcome Card Toggle ────────────────────────────────────
