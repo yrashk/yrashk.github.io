@@ -459,6 +459,38 @@ details.guide-box[open] summary::after{content:"−"}
 :root[data-large="true"] .ctx-bar{font-size:14px}
 :root[data-large="true"] .seg button{font-size:13px; padding:7px 11px}
 
+/* ── Large Hands-Free Vision Exam stage ── */
+.exam-eye-banner{
+  display:grid; grid-template-columns:1fr 1fr; gap:10px;
+}
+.exam-eye-box{
+  padding:14px 16px; border-radius:8px; border:2px solid var(--line-2);
+  background:var(--panel); text-align:center;
+  display:flex; flex-direction:column; align-items:center; gap:4px;
+}
+.exam-eye-box.open{
+  border-color:var(--sage); background:var(--sage-dim); color:var(--bone);
+}
+.exam-eye-box.cover{
+  border-color:var(--signal); background:var(--signal-dim); color:var(--bone);
+}
+.exam-eye-box .e-icon{font-size:26px; line-height:1}
+.exam-eye-box .e-lbl{font:700 15px/1.2 var(--mono); letter-spacing:.04em; text-transform:uppercase}
+.exam-eye-box .e-sub{font:400 13px/1.3 var(--sans); color:var(--bone-2)}
+
+.exam-cue-big{
+  font:500 18px/1.45 var(--sans); color:var(--bone);
+  padding:14px 16px; border-radius:8px; background:var(--panel);
+  border-left:4px solid var(--signal);
+}
+.exam-actions-big{
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px;
+}
+.exam-actions-big .btn{
+  min-height:60px; font-size:15.5px; font-weight:600; padding:14px 18px;
+  border-radius:9px; white-space:normal; line-height:1.25;
+}
+
 .hist-table-wrap{overflow-x:auto}
 table.hist{width:100%; border-collapse:collapse; font-size:12.5px}
 table.hist th,table.hist td{
@@ -720,87 +752,100 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
 
         <!-- 0B. HANDS-FREE VOICE + HAND-GESTURE VISION ESTIMATOR -->
         <div class="pane" id="pane-estimator">
-          <div>
-            <h1 class="h1-stage">Hands-Free Multi-Condition Vision Exam</h1>
-            <p class="lede">Estimate your vision for <strong>each eye separately</strong> using real-world text, code, street-scene, and optical demos — controlled by <strong>voice commands</strong>, <strong>hand gestures</strong>, or buttons. Voice coaches you when to palm-cover each eye and estimates myopia, near add/over-minus, astigmatism, contrast, glare/ghosting, and L–R balance.</p>
-          </div>
-
-          <details class="guide-box" open>
-            <summary>How Hands-Free Control Works (Voice + Hand Gestures + Distance)</summary>
-            <div class="guide-grid">
-              <div class="guide-col"><strong>Voice Commands (Mic)</strong>Tap <em>Enable Voice Mic</em> and say: <strong>"clear"</strong> (sharp), <strong>"blurry"</strong> / <strong>"mark"</strong> (record blur point), <strong>"bigger"</strong>, <strong>"smaller"</strong>, <strong>"rotate"</strong>, or <strong>"next"</strong>.</div>
-              <div class="guide-col"><strong>Hand Gestures (AI Cam)</strong>Tap <em>Enable Hand Gestures</em> and show: <strong>👍 Thumbs Up</strong> (Clear / Confirm), <strong>🖐️ Open Palm</strong> (Blurry / Mark), <strong>☝️ 1 Finger</strong> (Bigger), <strong>✌️ 2 Fingers</strong> (Smaller).</div>
-              <div class="guide-col"><strong>Distance → Diopters</strong>With <em>Bare eyes</em>, slowly back away until crisp text just blurs — that Far Point estimates your myopia (<code>−100 / cm</code>). With <em>Contacts/Glasses</em>, moving closer estimates near focusing reserve &amp; over-minus/presbyopia.</div>
-            </div>
-          </details>
-
-          <!-- Hands-Free Input Controls + Guided Per-Eye Exam Bar -->
-          <div class="card">
-            <div class="card-title">
-              <span>1 · Guided Per-Eye Exam &amp; Hands-Free Controls</span>
-              <span id="est-eye-status" style="color:var(--signal-2)">Ready</span>
+          <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px">
+            <div>
+              <h1 class="h1-stage" style="font-size:32px">Guided AI Vision Exam</h1>
+              <p class="lede" style="font-size:15.5px">Large, calm, step-by-step exam for both eyes. Press <strong>Start Guided Exam</strong> and follow the voice — no guessing what to click.</p>
             </div>
             <div class="btn-row">
-              <button id="est-guided-btn" class="btn primary" type="button" data-speak="Start voice-guided exam that tells you when to palm cover each eye">Start Voice-Guided Both-Eyes Exam</button>
-              <button id="est-mic-btn" class="btn sage" type="button" data-speak="Enable microphone to control tests by speaking clear, blurry, bigger, smaller, or next">🎤 Enable Voice Mic</button>
-              <button id="est-hand-btn" class="btn ice" type="button" data-speak="Enable on-device hand gesture recognition using your webcam">🖐️ Enable Hand Gestures</button>
+              <button id="est-guided-btn" class="btn primary lg" type="button" style="min-height:54px;font-size:15px;padding:12px 22px" data-speak="Start the voice-guided both-eyes vision exam">▶ Start Guided Exam (Voice)</button>
+              <button id="est-repeat-btn" class="btn lg" type="button" style="min-height:54px" data-speak="Repeat the current spoken instruction">🔊 Repeat</button>
             </div>
-            <div id="est-io-bar" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;font:500 12px/1.3 var(--mono);color:var(--bone-2)">
+          </div>
+
+          <!-- Simple Hands-Free Controls Strip -->
+          <div class="btn-row" style="padding:10px 14px;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;justify-content:space-between">
+            <div class="btn-row">
+              <button id="est-mic-btn" class="btn sage" type="button" data-speak="Turn on microphone to answer by speaking clear, blurry, bigger, smaller, or rotate">🎤 Voice Mic: Off</button>
+              <button id="est-hand-btn" class="btn ice" type="button" data-speak="Turn on webcam hand gesture recognition">🖐️ Hand Gestures: Off</button>
+            </div>
+            <div id="est-io-bar" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;font:500 12.5px/1.3 var(--mono);color:var(--bone-2)">
+              <span id="est-eye-status" style="color:var(--signal-2)">Ready · 5 quick steps</span>
+              <span aria-hidden="true">·</span>
               <span id="est-mic-status">Mic: off</span>
               <span aria-hidden="true">·</span>
               <span id="est-hand-status">Hand AI: off</span>
-              <span aria-hidden="true">·</span>
-              <span id="est-step-cue" style="color:var(--bone)">Pick a demo below or start the guided exam.</span>
             </div>
           </div>
 
-          <!-- Interactive Real-World Visual Demos -->
-          <div class="card">
-            <div class="card-title">
-              <span>2 · Interactive Visual Demo (Adjust Size, Blur &amp; Distance)</span>
-              <span id="est-demo-readout" style="color:var(--ice)">10pt · 0.0px blur</span>
+          <!-- GIANT Eye-Cover Visual Banner (unmistakable even with blurry eyes) -->
+          <div class="exam-eye-banner" id="est-eye-banner">
+            <div class="exam-eye-box open" id="est-box-left">
+              <span class="e-icon">👁️</span>
+              <span class="e-lbl">LEFT EYE: OPEN</span>
+              <span class="e-sub">Look naturally at the screen</span>
             </div>
-            <div class="btn-row">
+            <div class="exam-eye-box cover" id="est-box-right">
+              <span class="e-icon">🖐️</span>
+              <span class="e-lbl">RIGHT EYE: COVER</span>
+              <span class="e-sub">Cup palm gently over right eye</span>
+            </div>
+          </div>
+
+          <!-- BIG Plain-English Instruction Box -->
+          <div class="exam-cue-big" id="est-step-cue">
+            Press <strong>▶ Start Guided Exam (Voice)</strong> above. EyeLab will speak every step clearly — telling you which eye to cover, how to move, and when to answer.
+          </div>
+
+          <!-- LARGE Visual Demo Stage -->
+          <div class="test-arena" id="est-arena" style="min-height:360px;padding:32px 22px">
+            <div class="arena-meta" style="font-size:12.5px">
+              <span id="est-arena-left">Left Eye (cover Right with palm)</span>
+              <span id="est-arena-right">Live dist: —</span>
+            </div>
+            <div id="est-stage-content" style="width:100%;max-width:600px;display:flex;flex-direction:column;align-items:center;justify-content:center"></div>
+            <div id="est-live-coach" class="live-coach" style="font-size:13.5px;padding:7px 14px">Voice: say "blurry", "clear", "bigger", "smaller", or "rotate" · Gestures: 🖐️ / 👍 / ☝️ / ✌️</div>
+          </div>
+
+          <!-- GIANT Context-Aware Action Buttons (only what you need for this step!) -->
+          <div class="exam-actions-big" id="est-actions-big">
+            <button id="est-blur-btn" class="btn primary" type="button">🖐️ IT JUST BLURRED<br><span style="font-size:12px;font-weight:400;opacity:.9">Mark blur point at live distance</span></button>
+            <button id="est-clear-btn" class="btn sage" type="button">👍 CLEAR &amp; SHARP<br><span style="font-size:12px;font-weight:400;opacity:.9">Looks crisp / no issue</span></button>
+            <button id="est-rotate-btn" class="btn ice" type="button" style="display:none">↻ ROTATE LINES<br><span style="font-size:12px;font-weight:400;opacity:.9">Check another angle</span></button>
+          </div>
+          <div class="btn-row" style="justify-content:center">
+            <button id="est-bigger-btn" class="btn sm" type="button">☝️ Make Bigger (+)</button>
+            <button id="est-smaller-btn" class="btn sm" type="button">✌️ Make Smaller (-)</button>
+            <button id="est-next-btn" class="btn sm" type="button">Skip / Next Step →</button>
+            <span id="est-demo-readout" style="font:500 12px/1 var(--mono);color:var(--bone-3);margin-left:8px">10pt · 0°</span>
+          </div>
+
+          <!-- Manual Demo Switcher (tucked cleanly out of the way for newcomers) -->
+          <details class="guide-box">
+            <summary>Manual Mode · Pick any demo or eye directly</summary>
+            <div style="padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center">
               <div class="seg" id="seg-est-demo">
                 <button type="button" data-edemo="reading" class="active">Text &amp; Code</button>
-                <button type="button" data-edemo="scene">Street &amp; Photo Scene</button>
-                <button type="button" data-edemo="astig">Astigmatism Grating</button>
-                <button type="button" data-edemo="halo">Night Glare / Ghosting</button>
+                <button type="button" data-edemo="scene">Street &amp; Photo</button>
+                <button type="button" data-edemo="astig">Astigmatism Bars</button>
+                <button type="button" data-edemo="halo">Night Glare / Halos</button>
               </div>
               <div class="seg" id="seg-est-eye">
-                <button type="button" data-eeye="OS" class="active">Left Eye (Palm Right)</button>
-                <button type="button" data-eeye="OD">Right Eye (Palm Left)</button>
+                <button type="button" data-eeye="OS" class="active">Left Eye</button>
+                <button type="button" data-eeye="OD">Right Eye</button>
                 <button type="button" data-eeye="OU">Both Eyes</button>
               </div>
             </div>
-
-            <div class="test-arena" id="est-arena" style="min-height:250px">
-              <div class="arena-meta">
-                <span id="est-arena-left">Left Eye (cover Right with palm)</span>
-                <span id="est-arena-right">Live dist: —</span>
-              </div>
-              <div id="est-stage-content" style="width:100%;max-width:540px;display:flex;flex-direction:column;align-items:center;justify-content:center"></div>
-              <div id="est-live-coach" class="live-coach">Say "clear", "blurry", "bigger", "smaller" — or show 👍 / 🖐️ / ☝️ / ✌️</div>
-            </div>
-
-            <div class="btn-row" style="justify-content:center">
-              <button id="est-smaller-btn" class="btn sm" type="button">✌️ Smaller (-)</button>
-              <button id="est-bigger-btn" class="btn sm" type="button">☝️ Bigger (+)</button>
-              <button id="est-rotate-btn" class="btn sm" type="button">↻ Rotate Axis</button>
-              <button id="est-clear-btn" class="btn sage" type="button">👍 Mark Sharp / Clear</button>
-              <button id="est-blur-btn" class="btn primary" type="button">🖐️ Mark Blur Point (at live dist)</button>
-              <button id="est-next-btn" class="btn ice sm" type="button">Next Step →</button>
-            </div>
-          </div>
+          </details>
 
           <!-- Multi-Condition Vision Estimate Output -->
           <div class="card">
             <div class="card-title">
-              <span>3 · Multi-Condition Vision Profile Estimate</span>
+              <span>Your Multi-Condition Vision Estimate</span>
               <button id="est-save-profile" class="btn sm primary" type="button">Save Profile to History</button>
             </div>
-            <div id="est-profile-out" style="display:flex;flex-direction:column;gap:8px;font-size:13.5px;color:var(--bone-2)">
-              Record at least one Blur Point or Sharp Limit for Left and/or Right eye above to generate your multi-condition estimate (Myopia Sphere / Near Add, Astigmatism Axis, Accommodative Reserve, Glare/Ghosting, and L–R Balance).
+            <div id="est-profile-out" style="display:flex;flex-direction:column;gap:8px;font-size:15px;color:var(--bone-2)">
+              Complete the 5 quick steps above (takes ~2 minutes) to hear and see your per-eye focus limit, estimated myopia or near-add need, astigmatism axis, night glare check, and Left-vs-Right balance.
             </div>
           </div>
         </div>
@@ -4087,13 +4132,60 @@ const est = {
   },
 };
 
-const GUIDED_STEPS = [
-  { eye: 'OS', demo: 'reading', cue: 'Step 1/5 (Left Eye): Gently cover your RIGHT eye with your palm. Move to the distance where the small text just blurs, then say "blurry" or show an open palm.', voice: 'Step 1. Gently cover your right eye with your palm so only your left eye is open. Move until the small text just starts to blur, then say blurry or show an open palm.' },
-  { eye: 'OS', demo: 'astig', cue: 'Step 2/5 (Left Eye Astigmatism): Keep RIGHT eye palmed. Say "rotate" to turn the lines, "blurry" if an angle looks fuzzier, or "clear" if all angles look equal.', voice: 'Step 2. Keep your right eye covered. Look at the grating lines. Say rotate to turn them, blurry if one angle looks fuzzier, or clear if all angles look equally sharp.' },
-  { eye: 'OD', demo: 'reading', cue: 'Step 3/5 (Right Eye): Switch hands! Gently cover your LEFT eye with your palm. Move until the small text just blurs, then say "blurry" or show an open palm.', voice: 'Step 3. Switch hands. Gently cover your left eye with your palm so only your right eye is open. Move until the small text just blurs, then say blurry or show an open palm.' },
-  { eye: 'OD', demo: 'astig', cue: 'Step 4/5 (Right Eye Astigmatism): Keep LEFT eye palmed. Say "rotate", "blurry" at a fuzzier angle, or "clear" if all angles match.', voice: 'Step 4. Keep your left eye covered. Check the grating lines. Say rotate, blurry if an angle looks softer, or clear if all angles match.' },
-  { eye: 'OU', demo: 'halo', cue: 'Step 5/5 (Both Eyes Night Glare & Ghosting): Lower your hand. Look at the bright text and headlights — say "clear" if crisp, or "blurry" if you see halos or ghosting.', voice: 'Step 5. Lower your hand and use both eyes. Look at the white text and bright lights on dark. Say clear if crisp and single, or blurry if you see halos or ghosting.' },
-];
+function buildGuidedVoice(stepIdx) {
+  const isBare = state.wear === 'bare';
+  const moveCue = isBare
+    ? 'Hold the screen close where the text is sharp, then slowly move back until the letters just start to blur. The moment they soften, say blurry, show an open palm, or tap the big orange button.'
+    : 'Start at comfortable reading distance where the text is sharp, then slowly move closer until the letters lose their crisp edge or refuse to lock in. The moment they blur, say blurry, show an open palm, or tap the big orange button.';
+  const steps = [
+    { eye: 'OS', demo: 'reading', cue: `Step 1 of 5 (Left Eye Focus): Gently cup your right palm over your RIGHT eye without pressing. ${moveCue}`, voice: `Step 1: Left eye focus. Gently cup your right hand over your right eye without pressing, keeping your left eye open. ${moveCue}` },
+    { eye: 'OS', demo: 'astig', cue: 'Step 2 of 5 (Left Eye Astigmatism): Keep your RIGHT eye covered. Tap Rotate (or say "rotate") to turn the black lines. If one angle looks fuzzier, tap "This Angle Looks Fuzzier" (or say "blurry"). If all angles look equal, tap "All Angles Look Equal" (or say "clear").', voice: 'Step 2: Left eye astigmatism. Keep your right eye covered. Look at the black lines in the center. Tap rotate or say rotate to turn them. If one angle looks fuzzier than the others, say blurry. If every angle looks equally sharp, say clear.' },
+    { eye: 'OD', demo: 'reading', cue: `Step 3 of 5 (Right Eye Focus): Switch hands! Gently cup your left palm over your LEFT eye. ${moveCue}`, voice: `Step 3: Right eye focus. Switch hands now. Gently cover your left eye with your left palm, keeping your right eye open. ${moveCue}` },
+    { eye: 'OD', demo: 'astig', cue: 'Step 4 of 5 (Right Eye Astigmatism): Keep your LEFT eye covered. Rotate the lines and say "blurry" if one angle looks softer, or "clear" if every angle looks equally crisp.', voice: 'Step 4: Right eye astigmatism. Keep your left eye covered and check the black lines again. Say rotate to turn them, blurry if one angle looks softer, or clear if every angle matches.' },
+    { eye: 'OU', demo: 'halo', cue: 'Step 5 of 5 (Both Eyes Night Glare & Ghosting): Lower your hand and use BOTH eyes. Look at the bright white text and headlights. Say "clear" if crisp and single, or "blurry" if you see halos, starbursts, or a faint double shadow.', voice: 'Step 5: Almost done. Lower your hand and use both eyes. Look at the white text and bright lights on the dark screen. Say clear if it looks crisp and single, or say blurry if you see halos, starbursts, or a faint double shadow.' },
+  ];
+  return steps[stepIdx] || null;
+}
+
+function syncEstEyeBanner() {
+  const bL = $('#est-box-left'), bR = $('#est-box-right');
+  if (!bL || !bR) return;
+  if (est.eye === 'OS') {
+    bL.className = 'exam-eye-box open';
+    bL.innerHTML = '<span class="e-icon">👁️</span><span class="e-lbl">LEFT EYE: OPEN</span><span class="e-sub">Look naturally at the target</span>';
+    bR.className = 'exam-eye-box cover';
+    bR.innerHTML = '<span class="e-icon">🖐️</span><span class="e-lbl">RIGHT EYE: COVER</span><span class="e-sub">Cup palm gently over right eye</span>';
+  } else if (est.eye === 'OD') {
+    bL.className = 'exam-eye-box cover';
+    bL.innerHTML = '<span class="e-icon">🖐️</span><span class="e-lbl">LEFT EYE: COVER</span><span class="e-sub">Cup palm gently over left eye</span>';
+    bR.className = 'exam-eye-box open';
+    bR.innerHTML = '<span class="e-icon">👁️</span><span class="e-lbl">RIGHT EYE: OPEN</span><span class="e-sub">Look naturally at the target</span>';
+  } else {
+    bL.className = 'exam-eye-box open';
+    bL.innerHTML = '<span class="e-icon">👁️</span><span class="e-lbl">LEFT EYE: OPEN</span><span class="e-sub">Both eyes uncovered</span>';
+    bR.className = 'exam-eye-box open';
+    bR.innerHTML = '<span class="e-icon">👁️</span><span class="e-lbl">RIGHT EYE: OPEN</span><span class="e-sub">Lower your hand</span>';
+  }
+}
+
+function syncEstActionButtons() {
+  const blurBtn = $('#est-blur-btn');
+  const clearBtn = $('#est-clear-btn');
+  const rotBtn = $('#est-rotate-btn');
+  if (est.demo === 'astig') {
+    rotBtn.style.display = 'inline-flex';
+    blurBtn.innerHTML = '🖐️ THIS ANGLE LOOKS FUZZIER<br><span style="font-size:12px;font-weight:400;opacity:.9">Or say "blurry"</span>';
+    clearBtn.innerHTML = '👍 ALL ANGLES LOOK EQUAL<br><span style="font-size:12px;font-weight:400;opacity:.9">Or say "clear"</span>';
+  } else if (est.demo === 'halo') {
+    rotBtn.style.display = 'none';
+    blurBtn.innerHTML = '🖐️ I SEE HALOS OR GHOSTING<br><span style="font-size:12px;font-weight:400;opacity:.9">Or say "blurry"</span>';
+    clearBtn.innerHTML = '👍 CRISP &amp; SINGLE<br><span style="font-size:12px;font-weight:400;opacity:.9">Or say "clear"</span>';
+  } else {
+    rotBtn.style.display = 'none';
+    blurBtn.innerHTML = '🖐️ IT JUST BLURRED<br><span style="font-size:12px;font-weight:400;opacity:.9">Mark blur point at live distance</span>';
+    clearBtn.innerHTML = '👍 STILL SHARP HERE<br><span style="font-size:12px;font-weight:400;opacity:.9">Record comfortable text size</span>';
+  }
+}
 
 function renderEstimatorDemo() {
   const stage = $('#est-stage-content');
@@ -4167,6 +4259,7 @@ function renderEstimatorDemo() {
 function setEstDemo(d) {
   est.demo = d;
   $$('#seg-est-demo button').forEach((b) => b.classList.toggle('active', b.dataset.edemo === d));
+  syncEstActionButtons();
   renderEstimatorDemo();
 }
 function setEstEye(e) {
@@ -4174,6 +4267,7 @@ function setEstEye(e) {
   state.eye = e;
   saveCtx(); syncCtxUI();
   $$('#seg-est-eye button').forEach((b) => b.classList.toggle('active', b.dataset.eeye === e));
+  syncEstEyeBanner();
   renderEstimatorDemo();
 }
 
@@ -4195,22 +4289,23 @@ function handleEstAction(action, source) {
     est.angleDeg = (est.angleDeg + 30) % 180;
     renderEstimatorDemo();
     $('#est-live-coach').textContent = `Rotated to ${est.angleDeg}° via ${source}`;
+    speak(`Rotated to ${est.angleDeg} degrees.`, { priority: true });
   } else if (action === 'clear') {
     if (est.demo === 'astig') bucket.astigClear = true;
     else if (est.demo === 'halo') est.data.OU.glare = 'clear';
     else bucket.sharpPt = est.ptSize;
-    $('#est-live-coach').textContent = `Marked Sharp/Clear (${est.eye}) via ${source}`;
-    speak('Marked clear.', { priority: true });
+    $('#est-live-coach').textContent = `Marked Clear (${est.eye}) via ${source}`;
     renderEstimatorProfile();
     if (est.guided) advanceGuidedExam();
+    else speak('Marked clear.', { priority: true });
   } else if (action === 'blurry') {
     if (est.demo === 'astig') bucket.astigBlurAxis = est.angleDeg;
     else if (est.demo === 'halo') est.data.OU.glare = 'halos_or_ghosting';
     else bucket.blurCm = d;
     $('#est-live-coach').textContent = `Marked Blur Point (${est.eye} @ ${d} cm) via ${source}`;
-    speak(`Blur point recorded at ${Math.round(d)} centimeters.`, { priority: true });
     renderEstimatorProfile();
     if (est.guided) advanceGuidedExam();
+    else speak(`Blur point recorded at ${Math.round(d)} centimeters.`, { priority: true });
   } else if (action === 'next') {
     if (est.guided) advanceGuidedExam();
     else {
@@ -4227,34 +4322,46 @@ $('#est-clear-btn').addEventListener('click', () => handleEstAction('clear', 'bu
 $('#est-blur-btn').addEventListener('click', () => handleEstAction('blurry', 'button'));
 $('#est-next-btn').addEventListener('click', () => handleEstAction('next', 'button'));
 
+let lastGuidedVoice = 'Press Start Guided Exam and follow the spoken instructions.';
+$('#est-repeat-btn').addEventListener('click', () => {
+  const prev = voiceEnabled; voiceEnabled = true;
+  speak(lastGuidedVoice, { priority: true });
+  voiceEnabled = prev;
+});
+
 function runGuidedStep() {
-  const s = GUIDED_STEPS[est.stepIdx];
+  const s = buildGuidedVoice(est.stepIdx);
   if (!s) {
     est.guided = false;
-    $('#est-guided-btn').textContent = 'Restart Voice-Guided Both-Eyes Exam';
+    $('#est-guided-btn').textContent = '▶ Restart Guided Exam';
     $('#est-eye-status').textContent = 'Exam complete ✓';
-    $('#est-step-cue').textContent = 'Exam complete! Review your Multi-Condition Vision Profile below.';
-    speak('Both-eyes exam complete. Review your multi-condition vision estimate below, or tap Read to hear it.', { priority: true });
+    $('#est-step-cue').innerHTML = '<strong>Exam complete!</strong> Review your Multi-Condition Vision Estimate below and click <em>Save Profile to History</em>.';
     renderEstimatorProfile();
+    const summaryText = $('#est-profile-out').textContent.replace(/\s+/g, ' ').trim();
+    lastGuidedVoice = `Exam complete! ${summaryText}`;
+    speak(lastGuidedVoice, { priority: true });
     return;
   }
   setEstEye(s.eye);
   setEstDemo(s.demo);
-  $('#est-eye-status').textContent = `Step ${est.stepIdx + 1}/5 · ${s.eye}`;
+  $('#est-eye-status').textContent = `Step ${est.stepIdx + 1} of 5 · ${s.eye === 'OS' ? 'Left Eye' : s.eye === 'OD' ? 'Right Eye' : 'Both Eyes'}`;
   $('#est-step-cue').textContent = s.cue;
+  lastGuidedVoice = s.voice;
   speak(s.voice, { priority: true });
 }
 
 function advanceGuidedExam() {
   est.stepIdx++;
-  setTimeout(runGuidedStep, 650);
+  setTimeout(runGuidedStep, 550);
 }
 
 $('#est-guided-btn').addEventListener('click', () => {
+  if (!voiceEnabled) applyVoicePref(true);
   est.guided = true;
   est.stepIdx = 0;
-  $('#est-guided-btn').textContent = 'Restart Guided Exam';
+  $('#est-guided-btn').textContent = '↻ Restart Guided Exam';
   runGuidedStep();
+  $('#est-eye-banner').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
 function estimateDiopterLine(label, eyeData) {
