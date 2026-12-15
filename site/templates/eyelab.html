@@ -1926,6 +1926,7 @@ function updateTopBarStats() {
         : `Very close (${Math.round(d)} cm)! Tap Mark Blur Point if text blurs, or great focusing range if still crisp.`;
   }
   if ($('#est-arena-right')) $('#est-arena-right').textContent = `Live dist: ${Math.round(d)} cm · ${typeof est !== 'undefined' ? est.ptSize : 10}pt`;
+  if (typeof updateEstDistanceCoach === 'function') updateEstDistanceCoach(d);
 }
 
 // ── Expert System & Hypothesis Engine ────────────────────────────────────────
@@ -4184,6 +4185,76 @@ function syncEstActionButtons() {
     rotBtn.style.display = 'none';
     blurBtn.innerHTML = '🖐️ IT JUST BLURRED<br><span style="font-size:12px;font-weight:400;opacity:.9">Mark blur point at live distance</span>';
     clearBtn.innerHTML = '👍 STILL SHARP HERE<br><span style="font-size:12px;font-weight:400;opacity:.9">Record comfortable text size</span>';
+  }
+}
+
+let lastDistZone = '';
+let lastDistSpokenAt = 0;
+
+function updateEstDistanceCoach(d) {
+  if (state.tab !== 'estimator' || !state.camRunning || !state.facePresent) return;
+  const cm = Math.round(d);
+  const coachEl = $('#est-live-coach');
+  let zone = '', msg = '', spoken = '';
+
+  if (est.demo === 'reading' || est.demo === 'scene') {
+    if (state.wear === 'bare') {
+      // Bare eyes: start close (<=24cm), then lean further back until far point blurs
+      if (cm > 42) {
+        zone = 'bare_far';
+        msg = `At ${cm} cm — lean closer first (~15–22 cm) until text is sharp, then slowly lean back.`;
+        spoken = `You are at ${cm} centimeters. Lean closer first until the text is sharp, then slowly lean back.`;
+      } else if (cm <= 23) {
+        zone = 'bare_close';
+        msg = `Good close start (${cm} cm) — now slowly lean further back until the letters just blur.`;
+        spoken = `Good close start at ${cm} centimeters. Now slowly lean further back until the text just blurs.`;
+      } else {
+        zone = 'bare_mid';
+        msg = `Leaning back (${cm} cm) — say "blurry" or tap the orange button the instant it softens.`;
+        spoken = `At ${cm} centimeters. Keep leaning back slowly and say blurry the moment it softens.`;
+      }
+    } else {
+      // Contacts / Glasses: start ~45-58cm, then slowly lean closer until near text blurs
+      if (cm > 66) {
+        zone = 'corr_too_far';
+        msg = `At ${cm} cm — lean a little closer (around 48–55 cm) to start.`;
+        spoken = `You are at ${cm} centimeters. Lean a little closer to around 50 centimeters.`;
+      } else if (cm >= 44) {
+        zone = 'corr_start';
+        msg = `Good start (${cm} cm) — now slowly lean closer until the small letters just blur.`;
+        spoken = `Good distance at ${cm} centimeters. Now slowly lean closer until the small text just blurs.`;
+      } else if (cm >= 20) {
+        zone = 'corr_closer';
+        msg = `Moving closer (${cm} cm) — say "blurry" or tap the orange button as soon as it softens.`;
+        spoken = `At ${cm} centimeters. Keep leaning closer slowly, and say blurry when it softens.`;
+      } else {
+        zone = 'corr_very_close';
+        msg = `Very close (${cm} cm)! If text is still sharp, tap "Still Sharp Here" — otherwise tap "It Just Blurred".`;
+        spoken = `Very close, ${cm} centimeters. If it is still sharp, say clear. Otherwise say blurry.`;
+      }
+    }
+  } else {
+    // Astigmatism or Night Glare: keep ideal 35–58 cm range
+    if (cm < 30) {
+      zone = 'other_close';
+      msg = `A bit close (${cm} cm) — lean slightly further back (around 40–50 cm).`;
+      spoken = `A little too close at ${cm} centimeters. Lean slightly further back.`;
+    } else if (cm > 64) {
+      zone = 'other_far';
+      msg = `A bit far (${cm} cm) — lean slightly closer (around 40–50 cm).`;
+      spoken = `A bit far at ${cm} centimeters. Lean a little closer.`;
+    } else {
+      zone = 'other_ok';
+      msg = `Great distance (${cm} cm) ✓ — say "rotate", "blurry", or "clear".`;
+    }
+  }
+
+  if (coachEl && msg) coachEl.textContent = msg;
+  const now = performance.now();
+  if (est.guided && spoken && zone !== lastDistZone && (now - lastDistSpokenAt > 5500) && !isSpeaking) {
+    lastDistZone = zone;
+    lastDistSpokenAt = now;
+    speak(spoken, { throttleKey: 'est-dist', throttleMs: 5500 });
   }
 }
 
