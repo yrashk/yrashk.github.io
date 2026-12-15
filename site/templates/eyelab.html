@@ -934,6 +934,27 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
               <button id="cam-cal-clear" class="btn sm" type="button">Reset Camera Cal</button>
             </div>
           </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>Step 3 · Voice Model (On-Device Neural AI TTS &amp; Natural Voices)</span>
+              <span id="voice-engine-status" style="color:var(--sage)">Smart System Voice</span>
+            </div>
+            <p style="margin:0;color:var(--bone-2);font-size:13px">Upgrade from the robotic default browser voice to a real <strong>on-device neural TTS model</strong> (runs 100% locally in WebAssembly/WebGPU and caches offline), or pick your device's best installed neural/premium voice.</p>
+            <div class="seg" id="seg-voice-engine" role="radiogroup" aria-label="Voice TTS engine" style="width:fit-content;max-width:100%;overflow-x:auto">
+              <button type="button" data-veng="system" class="active">Smart System Voice</button>
+              <button type="button" data-veng="piper">Piper Neural AI (~25 MB · Fast)</button>
+              <button type="button" data-veng="kokoro">Kokoro-82M AI (~86 MB · Studio)</button>
+            </div>
+            <div class="btn-row">
+              <label style="display:inline-flex;align-items:center;gap:6px;font:500 12px/1 var(--mono);color:var(--bone-2)">
+                Voice:
+                <select id="voice-model-sel" class="sel-sm" aria-label="Select voice"></select>
+              </label>
+              <button id="voice-load-btn" class="btn primary sm" type="button" style="display:none">Load Neural Model</button>
+              <button id="voice-test-btn" class="btn sm" type="button">🔊 Test Voice</button>
+            </div>
+          </div>
         </div>
 
         <!-- 2. NEAR ACUITY (ADAPTIVE LOGMAR) -->
@@ -3642,39 +3663,239 @@ $('#reminder-20m-btn').addEventListener('click', () => {
   }
 });
 
-// ── Voice Guidance Engine (Web Speech API, eyes-free / low-vision friendly) ──
+// ── Voice Guidance Engine (Smart System + Piper Neural AI + Kokoro-82M AI) ──
 const STORE_VOICE = 'yr-vision-voice-v1';
+const STORE_VCONF = 'yr-vision-vconf-v1';
 let voiceEnabled = true;
 const voiceThrottles = new Map();
+const ttsAudio = new Audio(); // single reused element for iOS Safari compatibility
+const ttsCache = new Map();   // phrase -> blob URL (0ms repeat playback)
+let speakSeq = 0;
+
+const PIPER_VOICES = [
+  { id: 'en_US-hfc_female-medium', label: 'HFC Female (Warm · US)' },
+  { id: 'en_US-lessac-medium', label: 'Lessac (Crisp Narrator · US)' },
+  { id: 'en_US-ryan-medium', label: 'Ryan (Calm Male · US)' },
+];
+const KOKORO_VOICES = [
+  { id: 'af_heart', label: 'Heart (Warm · US)' },
+  { id: 'af_bella', label: 'Bella (Natural · US)' },
+  { id: 'am_michael', label: 'Michael (Calm Male · US)' },
+  { id: 'bf_emma', label: 'Emma (British)' },
+];
+
+const voiceCfg = {
+  engine: 'system', // 'system' | 'piper' | 'kokoro'
+  sysVoiceName: '',
+  piperVoice: 'en_US-hfc_female-medium',
+  kokoroVoice: 'af_heart',
+};
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE_VCONF) || 'null');
+  if (saved) Object.assign(voiceCfg, saved);
+} catch (e) {}
+function saveVoiceCfg() { try { localStorage.setItem(STORE_VCONF, JSON.stringify(voiceCfg)); } catch (e) {} }
+
+let piperMod = null, piperReady = false;
+let kokoroInstance = null, kokoroReady = false;
+
+function rankSystemVoice(v) {
+  const n = (v.name || '').toLowerCase();
+  const lang = (v.lang || '').toLowerCase();
+  if (!lang.startsWith('en')) return -10;
+  let s = lang === 'en-us' || lang === 'en-ca' || lang === 'en-gb' ? 10 : 5;
+  if (/natural|neural|online/.test(n)) s += 50;
+  if (/premium|enhanced/.test(n)) s += 42;
+  if (/siri|ava|zoe|aria|jenny|allison|evan|daniel|serena|samantha/.test(n)) s += 30;
+  if (/google us english|google uk english/.test(n)) s += 24;
+  if (/espeak|albert|bad news|bells|boing|bubbles|cellos|fred|junior|kathy|ralph|trinoids|whisper|zarvox/.test(n)) s -= 60;
+  return s;
+}
+
+function getBestSystemVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  if (!voices.length) return null;
+  if (voiceCfg.sysVoiceName) {
+    const exact = voices.find((v) => v.name === voiceCfg.sysVoiceName);
+    if (exact) return exact;
+  }
+  return voices.slice().sort((a, b) => rankSystemVoice(b) - rankSystemVoice(a))[0] || null;
+}
+
+function populateVoiceSelect() {
+  const sel = $('#voice-model-sel');
+  if (!sel) return;
+  if (voiceCfg.engine === 'system') {
+    const voices = ('speechSynthesis' in window ? window.speechSynthesis.getVoices() : [])
+      .filter((v) => (v.lang || '').toLowerCase().startsWith('en'))
+      .sort((a, b) => rankSystemVoice(b) - rankSystemVoice(a));
+    const best = getBestSystemVoice();
+    sel.innerHTML = voices.length
+      ? voices.slice(0, 24).map((v) => `<option value="${v.name.replace(/"/g, '&quot;')}" ${best && v.name === best.name ? 'selected' : ''}>${v.name} (${v.lang})</option>`).join('')
+      : '<option value="">Default System Voice</option>';
+    $('#voice-load-btn').style.display = 'none';
+    $('#voice-engine-status').textContent = best ? `Smart System · ${best.name}` : 'Smart System Voice';
+  } else if (voiceCfg.engine === 'piper') {
+    sel.innerHTML = PIPER_VOICES.map((v) => `<option value="${v.id}" ${v.id === voiceCfg.piperVoice ? 'selected' : ''}>${v.label}</option>`).join('');
+    $('#voice-load-btn').style.display = piperReady ? 'none' : 'inline-flex';
+    $('#voice-load-btn').textContent = 'Download & Enable Piper AI (~25 MB)';
+    $('#voice-engine-status').textContent = piperReady ? 'Piper Neural AI · Ready ✓' : 'Piper Neural AI (click Load)';
+  } else {
+    sel.innerHTML = KOKORO_VOICES.map((v) => `<option value="${v.id}" ${v.id === voiceCfg.kokoroVoice ? 'selected' : ''}>${v.label}</option>`).join('');
+    $('#voice-load-btn').style.display = kokoroReady ? 'none' : 'inline-flex';
+    $('#voice-load-btn').textContent = 'Download & Enable Kokoro-82M (~86 MB)';
+    $('#voice-engine-status').textContent = kokoroReady ? 'Kokoro-82M Studio AI · Ready ✓' : 'Kokoro-82M AI (click Load)';
+  }
+  $$('#seg-voice-engine button').forEach((b) => b.classList.toggle('active', b.dataset.veng === voiceCfg.engine));
+}
+
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.onvoiceschanged = populateVoiceSelect;
+}
+
+async function loadSelectedNeuralTTS() {
+  const statusEl = $('#voice-engine-status');
+  const btn = $('#voice-load-btn');
+  btn.disabled = true;
+  try {
+    if (voiceCfg.engine === 'piper') {
+      statusEl.textContent = 'Loading Piper WASM & neural voice…';
+      if (!piperMod) piperMod = await import('https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web/+esm');
+      await piperMod.download(voiceCfg.piperVoice, (p) => {
+        if (p && p.total) statusEl.textContent = `Downloading Piper voice: ${Math.round((p.loaded / p.total) * 100)}%`;
+      });
+      piperReady = true;
+      statusEl.textContent = 'Piper Neural AI · Ready ✓';
+      btn.style.display = 'none';
+      speak('Piper neural voice is ready.', { priority: true });
+    } else if (voiceCfg.engine === 'kokoro') {
+      statusEl.textContent = 'Loading Kokoro-82M neural model (q8)…';
+      const mod = await import('https://cdn.jsdelivr.net/npm/kokoro-js/+esm');
+      const device = (navigator.gpu) ? 'webgpu' : 'wasm';
+      kokoroInstance = await mod.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', {
+        dtype: device === 'webgpu' ? 'fp32' : 'q8',
+        device,
+        progress_callback: (p) => {
+          if (p && p.progress) statusEl.textContent = `Downloading Kokoro-82M: ${Math.round(p.progress)}%`;
+        },
+      });
+      kokoroReady = true;
+      statusEl.textContent = `Kokoro-82M (${device.toUpperCase()}) · Ready ✓`;
+      btn.style.display = 'none';
+      speak('Kokoro studio neural voice is ready.', { priority: true });
+    }
+  } catch (err) {
+    statusEl.textContent = 'Neural TTS load failed — using Smart System Voice';
+    console.warn('Neural TTS error:', err);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+let isSpeaking = false;
+let speechMuteUntil = 0;
+ttsAudio.addEventListener('play', () => { isSpeaking = true; });
+ttsAudio.addEventListener('ended', () => { isSpeaking = false; speechMuteUntil = performance.now() + 700; });
+ttsAudio.addEventListener('pause', () => { isSpeaking = false; speechMuteUntil = performance.now() + 500; });
+
+function speakSystem(text, priority) {
+  if (!('speechSynthesis' in window)) return;
+  try {
+    if (priority) window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const best = getBestSystemVoice();
+    if (best) u.voice = best;
+    u.rate = 0.97;
+    u.pitch = 1.0;
+    u.volume = 0.95;
+    u.onstart = () => { isSpeaking = true; };
+    u.onend = () => { isSpeaking = false; speechMuteUntil = performance.now() + 700; };
+    u.onerror = () => { isSpeaking = false; speechMuteUntil = performance.now() + 400; };
+    isSpeaking = true;
+    window.speechSynthesis.speak(u);
+  } catch (e) { isSpeaking = false; }
+}
+
+async function speakNeural(text, seq) {
+  const key = `${voiceCfg.engine}:${voiceCfg.engine === 'piper' ? voiceCfg.piperVoice : voiceCfg.kokoroVoice}:${text}`;
+  let url = ttsCache.get(key);
+  if (!url) {
+    if (voiceCfg.engine === 'piper' && piperReady && piperMod) {
+      const wavBlob = await piperMod.predict({ text, voiceId: voiceCfg.piperVoice });
+      url = URL.createObjectURL(wavBlob);
+    } else if (voiceCfg.engine === 'kokoro' && kokoroReady && kokoroInstance) {
+      const audio = await kokoroInstance.generate(text, { voice: voiceCfg.kokoroVoice });
+      url = URL.createObjectURL(audio.toBlob());
+    }
+    if (url) {
+      if (ttsCache.size > 60) {
+        const firstKey = ttsCache.keys().next().value;
+        URL.revokeObjectURL(ttsCache.get(firstKey));
+        ttsCache.delete(firstKey);
+      }
+      ttsCache.set(key, url);
+    }
+  }
+  if (!url || seq !== speakSeq) return;
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  ttsAudio.pause();
+  ttsAudio.src = url;
+  ttsAudio.play().catch(() => speakSystem(text, true));
+}
 
 function speak(text, opts = {}) {
-  if (!voiceEnabled || !('speechSynthesis' in window) || !text) return;
+  if (!voiceEnabled || !text) return;
   const now = performance.now();
   if (opts.throttleKey) {
     const last = voiceThrottles.get(opts.throttleKey) || 0;
     if (now - last < (opts.throttleMs || 6000)) return;
     voiceThrottles.set(opts.throttleKey, now);
   }
-  try {
-    if (opts.priority) window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.rate = 0.98;
-    u.pitch = 1.0;
-    u.volume = 0.92;
-    window.speechSynthesis.speak(u);
-  } catch (e) {}
+  const cleanText = String(text).replace(/\s+/g, ' ').trim();
+  if (!cleanText) return;
+  const mySeq = ++speakSeq;
+
+  if ((voiceCfg.engine === 'piper' && piperReady) || (voiceCfg.engine === 'kokoro' && kokoroReady)) {
+    speakNeural(cleanText, mySeq).catch(() => speakSystem(cleanText, !!opts.priority));
+  } else {
+    speakSystem(cleanText, !!opts.priority);
+  }
 }
+
+$$('#seg-voice-engine button').forEach((b) => b.addEventListener('click', () => {
+  voiceCfg.engine = b.dataset.veng;
+  saveVoiceCfg();
+  populateVoiceSelect();
+}));
+$('#voice-model-sel').addEventListener('change', (e) => {
+  if (voiceCfg.engine === 'system') voiceCfg.sysVoiceName = e.target.value;
+  else if (voiceCfg.engine === 'piper') { voiceCfg.piperVoice = e.target.value; piperReady = false; }
+  else { voiceCfg.kokoroVoice = e.target.value; }
+  saveVoiceCfg();
+  populateVoiceSelect();
+});
+$('#voice-load-btn').addEventListener('click', loadSelectedNeuralTTS);
+$('#voice-test-btn').addEventListener('click', () => {
+  const prev = voiceEnabled; voiceEnabled = true;
+  speak('EyeLab voice check. Gently cover your right eye with your palm and relax your focus.', { priority: true });
+  voiceEnabled = prev;
+});
 
 function applyVoicePref(on) {
   voiceEnabled = on;
   $('#voice-btn').setAttribute('aria-pressed', on ? 'true' : 'false');
   $('#voice-btn').textContent = on ? 'voice: on' : 'voice: off';
-  if (!on && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  if (!on) {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    ttsAudio.pause();
+  }
 }
 try {
   const vPref = localStorage.getItem(STORE_VOICE);
   applyVoicePref(vPref !== 'off');
 } catch (e) {}
+populateVoiceSelect();
 
 $('#voice-btn').addEventListener('click', () => {
   const next = !voiceEnabled;
@@ -4103,6 +4324,11 @@ function toggleVoiceMic() {
     recognition.interimResults = false;
     recognition.lang = 'en-US';
     recognition.onresult = (ev) => {
+      const speakingNow = isSpeaking || (window.speechSynthesis && window.speechSynthesis.speaking) || (!ttsAudio.paused) || performance.now() < speechMuteUntil;
+      if (speakingNow) {
+        $('#est-mic-status').textContent = 'Mic: ignored own voice (echo guard)';
+        return;
+      }
       const phrase = ev.results[ev.results.length - 1][0].transcript.toLowerCase().trim();
       $('#est-mic-status').textContent = `Heard: "${phrase}"`;
       if (/\b(blur|blurry|mark|stop|fuzzy)\b/.test(phrase)) handleEstAction('blurry', 'voice');
