@@ -447,6 +447,18 @@ details.guide-box[open] summary::after{content:"−"}
 }
 .score-labels{display:flex; justify-content:space-between; font:500 10px/1 var(--mono); color:var(--bone-3)}
 
+/* ── A+ Large UI accessibility mode (never scales calibrated optotypes) ── */
+:root[data-large="true"] body{font-size:17px; line-height:1.6}
+:root[data-large="true"] .lede{font-size:16.5px}
+:root[data-large="true"] .h1-stage{font-size:33px}
+:root[data-large="true"] .nav-btn{font-size:15px; padding:10px 12px}
+:root[data-large="true"] .btn{font-size:14.5px; min-height:42px; padding:10px 16px}
+:root[data-large="true"] .btn.sm{font-size:13px; min-height:36px}
+:root[data-large="true"] .guide-grid,:root[data-large="true"] .w-step,:root[data-large="true"] .insight-banner{font-size:15px}
+:root[data-large="true"] .metric .v{font-size:18px}
+:root[data-large="true"] .ctx-bar{font-size:14px}
+:root[data-large="true"] .seg button{font-size:13px; padding:7px 11px}
+
 .hist-table-wrap{overflow-x:auto}
 table.hist{width:100%; border-collapse:collapse; font-size:12.5px}
 table.hist th,table.hist td{
@@ -526,7 +538,8 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
     </span>
   </div>
   <div class="tools">
-    <button id="voice-btn" type="button" title="Toggle spoken voice guidance (ideal when eyes are tired or closed)" aria-pressed="true">voice: on</button>
+    <button id="text-size-btn" type="button" title="Toggle larger interface text (does not alter calibrated eye charts)" aria-pressed="false">A+</button>
+    <button id="voice-btn" type="button" title="Toggle spoken voice guidance (hover 0.4s on desktop, long-press on phone)" aria-pressed="true">voice: on</button>
     <button id="guides-btn" type="button" title="Expand or collapse all beginner guides" aria-pressed="true">guides: on</button>
     <button id="theme-btn" type="button" title="Toggle dark/paper theme">theme</button>
   </div>
@@ -538,6 +551,7 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
       <span class="ttl">EyeLab</span>
       <span class="sub">/ model-based eye &amp; optics workbench · /eyelab/</span>
       <span class="spacer"></span>
+      <button id="read-pane-btn" class="btn sm" type="button" title="Read the current screen instructions and latest result aloud">🔊 Read</button>
       <button id="cam-toggle-top" class="btn sm primary" type="button">Enable AI Face &amp; Eye Scan</button>
     </div>
 
@@ -546,9 +560,9 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
       <div class="ctx-group">
         <span class="ctx-label">Wearing</span>
         <div class="seg" id="seg-wear" role="radiogroup" aria-label="Optical correction">
-          <button type="button" data-wear="contacts" class="active">Contacts</button>
-          <button type="button" data-wear="glasses">Glasses</button>
-          <button type="button" data-wear="bare">Bare eyes</button>
+          <button type="button" data-wear="contacts" class="active" data-speak="Tag session as wearing contact lenses">Contacts</button>
+          <button type="button" data-wear="glasses" data-speak="Tag session as wearing glasses, enabling minus-lens distance compensation">Glasses</button>
+          <button type="button" data-wear="bare" data-speak="Tag session as bare eyes with no lenses">Bare eyes</button>
         </div>
       </div>
       <div class="ctx-group" id="lens-type-group">
@@ -563,9 +577,9 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
       <div class="ctx-group">
         <span class="ctx-label">Eye</span>
         <div class="seg" id="seg-eye" role="radiogroup" aria-label="Eye tested">
-          <button type="button" data-eye="OU" class="active">Both (OU)</button>
-          <button type="button" data-eye="OS">Left (OS)</button>
-          <button type="button" data-eye="OD">Right (OD)</button>
+          <button type="button" data-eye="OU" class="active" title="Both eyes (OU)" data-speak="Testing both eyes together">Both</button>
+          <button type="button" data-eye="OS" title="Left eye (OS)" data-speak="Testing left eye only">Left</button>
+          <button type="button" data-eye="OD" title="Right eye (OD)" data-speak="Testing right eye only">Right</button>
         </div>
       </div>
       <div class="ctx-group">
@@ -3597,6 +3611,126 @@ $('#blink-coach-start').addEventListener('click', () => {
 });
 $('#tear-btn').addEventListener('click', () => {
   if (tearStart) speak('Stare at the center letter without blinking. Tap the instant it hazes.', { priority: true });
+});
+
+// Speak concise tab orientation when switching tabs
+const TAB_SPOKEN = {
+  expert: 'Expert Triage. Pick what you are experiencing for a guided checklist and ranked findings.',
+  calibrate: 'Screen and Camera Setup. Pick your screen size preset so test letters match real millimeters.',
+  acuity: 'Near Acuity test. Press Start and tap the direction each E opens.',
+  focus: 'Near Focus test. Slowly move closer until the small text blurs, then tap Mark Blur Point.',
+  duochrome: 'Red and Green balance test. Pick whether the black rings look sharper on red, green, or equal.',
+  astigmatism: 'Astigmatism fan. Cover one eye and tap any lines that look darker or sharper.',
+  contrast: 'Contrast and Tear Film test. Measure how long text stays clear without blinking, and test low-contrast letters.',
+  amsler: 'Amsler grid and doubling check. Cover one eye, stare at the center dot, and check for wavy lines.',
+  trainer: 'Eye Destrain and Trainer. Pick a guided audio break or an eye-tracking drill.',
+  history: 'History and Compare. Review saved sessions across contacts, glasses, and bare eyes.',
+  science: 'Science and Limits. Explains contact lens optics and what the camera can and cannot measure.',
+};
+$$('#desktop-nav .nav-btn, #mobile-tabs button').forEach((b) => {
+  b.addEventListener('click', () => {
+    const t = b.dataset.tab;
+    if (TAB_SPOKEN[t]) speak(TAB_SPOKEN[t], { priority: true });
+  });
+});
+
+// Dedicated "Read Aloud" button in header (reads active screen title, summary, and any visible result)
+$('#read-pane-btn').addEventListener('click', () => {
+  const pane = $('.pane.active');
+  if (!pane) return;
+  const h1 = pane.querySelector('.h1-stage')?.textContent?.trim() || '';
+  const visibleResult = Array.from(pane.querySelectorAll('.insight-banner'))
+    .find((el) => el.offsetParent !== null && el.textContent.trim().length > 0);
+  const lede = pane.querySelector('.lede')?.textContent?.trim() || '';
+  const text = visibleResult
+    ? `${h1}. Latest finding: ${visibleResult.textContent.replace(/\s+/g, ' ').trim()}`
+    : `${h1}. ${lede}`;
+  const prevVoice = voiceEnabled;
+  voiceEnabled = true; // explicit tap on Read always speaks even if auto-voice is off
+  speak(text, { priority: true });
+  voiceEnabled = prevVoice;
+});
+
+// Speak every saved test result automatically when voice is on
+const _origRecordEntry = recordEntry;
+function speakSavedResult(entry) {
+  if (!entry || entry.testType === 'Eye Destrain') return;
+  const clean = `${entry.testType} saved: ${entry.summary}`.replace(/→/g, 'to').replace(/↔/g, 'to').replace(/cm/g, 'centimeters');
+  speak(clean, { priority: true });
+}
+// Patch via MutationObserver on history count + direct call on finish banners
+const histCountEl = $('#hist-count');
+if (histCountEl) {
+  new MutationObserver(() => {
+    const latest = getHistory()[0];
+    if (latest && (Date.now() - new Date(latest.ts).getTime()) < 2500) speakSavedResult(latest);
+  }).observe(histCountEl, { childList: true, characterData: true, subtree: true });
+}
+
+// ── Dwell-Hover Voice (Desktop 420ms) & Long-Press Preview (Phone 450ms) ─────
+const SPEAK_SEL = 'button, .prof-card, .metric, .step-pill, details.guide-box > summary';
+function getSpokenLabel(el) {
+  if (!el) return '';
+  const explicit = el.getAttribute('data-speak') || el.getAttribute('aria-label') || el.getAttribute('title');
+  if (explicit) return explicit.trim();
+  const txt = el.textContent.replace(/\s+/g, ' ').trim();
+  return txt.length > 1 && txt.length < 140 ? txt : '';
+}
+
+let hoverTimer = null, touchTimer = null, suppressNextClick = false;
+document.addEventListener('pointerover', (e) => {
+  if (!voiceEnabled || e.pointerType !== 'mouse') return;
+  const el = e.target.closest(SPEAK_SEL);
+  if (!el) return;
+  clearTimeout(hoverTimer);
+  hoverTimer = setTimeout(() => {
+    const label = getSpokenLabel(el);
+    if (label) speak(label, { priority: true });
+  }, 420);
+});
+document.addEventListener('pointerout', (e) => {
+  if (e.pointerType === 'mouse') clearTimeout(hoverTimer);
+});
+document.addEventListener('pointerdown', (e) => {
+  clearTimeout(hoverTimer);
+  if (!voiceEnabled || e.pointerType !== 'touch') return;
+  const el = e.target.closest(SPEAK_SEL);
+  if (!el) return;
+  suppressNextClick = false;
+  clearTimeout(touchTimer);
+  touchTimer = setTimeout(() => {
+    const label = getSpokenLabel(el);
+    if (label) {
+      suppressNextClick = true;
+      if (navigator.vibrate) navigator.vibrate(15);
+      speak(label, { priority: true });
+    }
+  }, 450);
+});
+document.addEventListener('pointerup', () => clearTimeout(touchTimer));
+document.addEventListener('pointermove', () => clearTimeout(touchTimer));
+document.addEventListener('click', (e) => {
+  clearTimeout(hoverTimer);
+  if (suppressNextClick) {
+    suppressNextClick = false;
+    e.preventDefault();
+    e.stopPropagation();
+  }
+}, true);
+
+// ── A+ Large UI Accessibility Toggle ─────────────────────────────────────────
+const STORE_LARGE = 'yr-vision-large-v1';
+function applyLargePref(on) {
+  document.documentElement.setAttribute('data-large', on ? 'true' : 'false');
+  $('#text-size-btn').setAttribute('aria-pressed', on ? 'true' : 'false');
+  $('#text-size-btn').textContent = on ? 'A+ on' : 'A+';
+}
+try { applyLargePref(localStorage.getItem(STORE_LARGE) === '1'); } catch (e) {}
+$('#text-size-btn').addEventListener('click', () => {
+  const next = document.documentElement.getAttribute('data-large') !== 'true';
+  applyLargePref(next);
+  try { localStorage.setItem(STORE_LARGE, next ? '1' : '0'); } catch (e) {}
+  speak(next ? 'Large text mode enabled.' : 'Standard text size.', { priority: true });
 });
 
 // ── Beginner Guides & Welcome Card Toggle ────────────────────────────────────
