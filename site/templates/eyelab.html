@@ -622,26 +622,98 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
 
           <div class="card">
             <div class="card-title">
-              <span>Step 1 · Physical Screen Calibration (Credit Card Method)</span>
+              <span>Step 1 · Physical Screen Calibration</span>
               <span id="cal-pxmm-label" style="color:var(--signal-2)">—</span>
             </div>
-            <p style="margin:0;color:var(--bone-2);font-size:13px">Hold any standard credit card, ID, or transit card (<strong>85.6 mm × 54.0 mm</strong>) flat against your screen. Drag the slider until the card below matches its exact physical width.</p>
-            <div class="cal-card-wrap">
-              <div class="cal-card" id="cal-card" style="width:320px;height:202px">
-                <div style="display:flex;justify-content:space-between;align-items:center">
-                  <div class="cal-chip"></div>
-                  <span>ISO 7810 ID-1</span>
-                </div>
-                <div style="display:flex;justify-content:space-between;color:var(--bone-3)">
-                  <span>85.60 mm</span>
-                  <span>53.98 mm</span>
-                </div>
+            <div class="seg" id="seg-cal-mode" role="tablist" aria-label="Calibration method" style="width:fit-content;max-width:100%;overflow-x:auto">
+              <button type="button" data-calmode="diag" class="active">Screen Size (No Props)</button>
+              <button type="button" data-calmode="coin">Coin</button>
+              <button type="button" data-calmode="card">Credit Card</button>
+              <button type="button" data-calmode="ruler">Ruler (5 cm)</button>
+            </div>
+
+            <!-- Mode A: Screen Diagonal + Device Presets -->
+            <div id="cal-panel-diag" style="display:flex;flex-direction:column;gap:10px">
+              <p style="margin:0;color:var(--bone-2);font-size:13px">No card needed. Your browser reports <strong id="cal-screen-res">—</strong> CSS px. Enter your display's diagonal size in inches (or pick a preset below) to calculate exact <strong>px/mm</strong>:</p>
+              <div class="btn-row">
+                <label style="display:inline-flex;align-items:center;gap:6px;font:500 12px/1 var(--mono);color:var(--bone-2)">
+                  Diagonal (in):
+                  <input id="cal-diag-input" class="age-input" type="number" step="0.1" min="4" max="65" value="14.2" style="width:74px">
+                </label>
+                <span id="cal-diag-preview" style="font:500 12px/1.3 var(--mono);color:var(--sage)">—</span>
+              </div>
+              <div class="btn-row" id="cal-device-presets">
+                <button type="button" class="btn sm" data-diag="6.1">Phone 6.1"</button>
+                <button type="button" class="btn sm" data-diag="6.3">Phone 6.3"</button>
+                <button type="button" class="btn sm" data-diag="6.9">Pro Max 6.9"</button>
+                <button type="button" class="btn sm" data-diag="11.0">Tablet 11"</button>
+                <button type="button" class="btn sm" data-diag="13.6">Air 13.6"</button>
+                <button type="button" class="btn sm" data-diag="14.2">MBP 14.2"</button>
+                <button type="button" class="btn sm" data-diag="16.2">MBP 16.2"</button>
+                <button type="button" class="btn sm" data-diag="24.0">Monitor 24"</button>
+                <button type="button" class="btn sm" data-diag="27.0">Monitor 27"</button>
+                <button type="button" class="btn sm" data-diag="32.0">Monitor 32"</button>
               </div>
             </div>
-            <div class="range-row">
-              <label for="cal-slider"><span>Card width on screen</span><span id="cal-slider-val">320 px</span></label>
-              <input id="cal-slider" type="range" min="160" max="620" step="1" value="320">
+
+            <!-- Mode B: Coin -->
+            <div id="cal-panel-coin" style="display:none;flex-direction:column;gap:10px">
+              <div class="btn-row">
+                <span class="ctx-label">Coin:</span>
+                <select id="cal-coin-sel" class="sel-sm" aria-label="Reference coin">
+                  <option value="28.0">CAD Toonie (28.0 mm)</option>
+                  <option value="26.5" selected>CAD Loonie (26.5 mm)</option>
+                  <option value="23.88">CAD Quarter (23.88 mm)</option>
+                  <option value="24.26">US Quarter (24.26 mm)</option>
+                  <option value="25.75">Euro €2 (25.75 mm)</option>
+                  <option value="23.25">Euro €1 (23.25 mm)</option>
+                </select>
+              </div>
+              <p style="margin:0;color:var(--bone-2);font-size:13px">Place the coin flat against the circle below and drag until the circle matches its exact outer edge.</p>
+              <div class="cal-card-wrap">
+                <div id="cal-coin-circle" style="width:120px;height:120px;border-radius:50%;border:2px solid var(--signal);background:radial-gradient(circle at 35% 35%,#353a42,#161a20);display:flex;align-items:center;justify-content:center;font:500 11px/1.2 var(--mono);color:var(--bone-2)">26.5 mm</div>
+              </div>
+              <div class="range-row">
+                <label for="cal-coin-slider"><span>Coin diameter on screen</span><span id="cal-coin-val">120 px</span></label>
+                <input id="cal-coin-slider" type="range" min="60" max="260" step="1" value="120">
+              </div>
             </div>
+
+            <!-- Mode C: Credit Card -->
+            <div id="cal-panel-card" style="display:none;flex-direction:column;gap:10px">
+              <p style="margin:0;color:var(--bone-2);font-size:13px">Hold any standard credit card, ID, or transit card (<strong>85.6 mm × 54.0 mm</strong>) flat against your screen and match its exact width.</p>
+              <div class="cal-card-wrap">
+                <div class="cal-card" id="cal-card" style="width:320px;height:202px">
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <div class="cal-chip"></div>
+                    <span>ISO 7810 ID-1</span>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;color:var(--bone-3)">
+                    <span>85.60 mm</span>
+                    <span>53.98 mm</span>
+                  </div>
+                </div>
+              </div>
+              <div class="range-row">
+                <label for="cal-slider"><span>Card width on screen</span><span id="cal-slider-val">320 px</span></label>
+                <input id="cal-slider" type="range" min="160" max="620" step="1" value="320">
+              </div>
+            </div>
+
+            <!-- Mode D: 5 cm Ruler -->
+            <div id="cal-panel-ruler" style="display:none;flex-direction:column;gap:10px">
+              <p style="margin:0;color:var(--bone-2);font-size:13px">Hold a physical ruler or tape measure against the bar below and drag until it measures exactly <strong>50 mm (5.0 cm)</strong>.</p>
+              <div class="cal-card-wrap">
+                <div id="cal-ruler-bar" style="width:210px;height:38px;border:2px solid var(--signal);border-radius:4px;background:repeating-linear-gradient(90deg,rgba(255,106,61,.35) 0 1px,transparent 1px 10%);display:flex;align-items:center;justify-content:space-between;padding:0 8px;font:600 11px/1 var(--mono);color:var(--bone)">
+                  <span>0</span><span>2.5 cm</span><span>5.0 cm</span>
+                </div>
+              </div>
+              <div class="range-row">
+                <label for="cal-ruler-slider"><span>50 mm bar width on screen</span><span id="cal-ruler-val">210 px</span></label>
+                <input id="cal-ruler-slider" type="range" min="100" max="420" step="1" value="210">
+              </div>
+            </div>
+
             <div class="btn-row">
               <button id="cal-save-btn" class="btn primary" type="button">Save Screen Calibration</button>
               <button id="cal-reset-btn" class="btn sm" type="button">Use Device Estimate</button>
@@ -1716,18 +1788,70 @@ function evaluateHypotheses(hist) {
   return out.sort((a, b) => b.score - a.score);
 }
 
-// ── Screen Calibration (Credit Card) ─────────────────────────────────────────
-function updateCalCard(pxWidth) {
-  const pxMm = pxWidth / CARD_MM;
-  const h = Math.round(pxWidth * (53.98 / CARD_MM));
-  $('#cal-card').style.width = pxWidth + 'px';
-  $('#cal-card').style.height = h + 'px';
-  $('#cal-slider-val').textContent = `${pxWidth} px (${pxMm.toFixed(2)} px/mm)`;
+// ── Screen Calibration (Diagonal Inches, Coin, Credit Card, Ruler) ───────────
+let calMode = 'diag';
+let pendingPxPerMm = state.pxPerMm;
+
+function syncAllCalWidgets(pxMm) {
+  pendingPxPerMm = Math.max(1.5, Math.min(20, pxMm));
+  // Card
+  const cardPx = Math.round(pendingPxPerMm * CARD_MM);
+  $('#cal-slider').value = Math.max(160, Math.min(620, cardPx));
+  $('#cal-card').style.width = cardPx + 'px';
+  $('#cal-card').style.height = Math.round(cardPx * (53.98 / CARD_MM)) + 'px';
+  $('#cal-slider-val').textContent = `${cardPx} px (${pendingPxPerMm.toFixed(2)} px/mm)`;
+  // Coin
+  const coinMm = Number($('#cal-coin-sel').value) || 26.5;
+  const coinPx = Math.round(pendingPxPerMm * coinMm);
+  $('#cal-coin-slider').value = Math.max(60, Math.min(260, coinPx));
+  $('#cal-coin-circle').style.width = coinPx + 'px';
+  $('#cal-coin-circle').style.height = coinPx + 'px';
+  $('#cal-coin-circle').textContent = `${coinMm} mm`;
+  $('#cal-coin-val').textContent = `${coinPx} px (${pendingPxPerMm.toFixed(2)} px/mm)`;
+  // Ruler (50 mm)
+  const rulerPx = Math.round(pendingPxPerMm * 50);
+  $('#cal-ruler-slider').value = Math.max(100, Math.min(420, rulerPx));
+  $('#cal-ruler-bar').style.width = rulerPx + 'px';
+  $('#cal-ruler-val').textContent = `${rulerPx} px (${pendingPxPerMm.toFixed(2)} px/mm)`;
+  // Diagonal readout
+  const screenDiagPx = Math.hypot(screen.width || window.innerWidth, screen.height || window.innerHeight);
+  $('#cal-screen-res').textContent = `${screen.width}×${screen.height} (DPR ${(window.devicePixelRatio || 1).toFixed(1)})`;
+  $('#cal-diag-preview').textContent = `→ ${pendingPxPerMm.toFixed(2)} px/mm (${Math.round(pendingPxPerMm * 25.4)} CSS PPI)`;
 }
+
+function updateCalFromDiag(diagIn) {
+  if (!(diagIn >= 4 && diagIn <= 65)) return;
+  const screenDiagPx = Math.hypot(screen.width || window.innerWidth, screen.height || window.innerHeight);
+  syncAllCalWidgets(screenDiagPx / (diagIn * 25.4));
+}
+
+function updateCalCard(pxWidth) { syncAllCalWidgets(pxWidth / CARD_MM); }
+
+$$('#seg-cal-mode button').forEach((b) => b.addEventListener('click', () => {
+  calMode = b.dataset.calmode;
+  $$('#seg-cal-mode button').forEach((x) => x.classList.toggle('active', x === b));
+  ['diag', 'coin', 'card', 'ruler'].forEach((m) => {
+    $('#cal-panel-' + m).style.display = m === calMode ? 'flex' : 'none';
+  });
+  syncAllCalWidgets(pendingPxPerMm);
+}));
+
+$('#cal-diag-input').addEventListener('input', (e) => updateCalFromDiag(Number(e.target.value)));
+$$('[data-diag]').forEach((b) => b.addEventListener('click', () => {
+  const d = Number(b.dataset.diag);
+  $('#cal-diag-input').value = d;
+  updateCalFromDiag(d);
+}));
+$('#cal-coin-sel').addEventListener('change', () => syncAllCalWidgets(pendingPxPerMm));
+$('#cal-coin-slider').addEventListener('input', (e) => {
+  const coinMm = Number($('#cal-coin-sel').value) || 26.5;
+  syncAllCalWidgets(Number(e.target.value) / coinMm);
+});
 $('#cal-slider').addEventListener('input', (e) => updateCalCard(Number(e.target.value)));
+$('#cal-ruler-slider').addEventListener('input', (e) => syncAllCalWidgets(Number(e.target.value) / 50));
+
 $('#cal-save-btn').addEventListener('click', () => {
-  const pxW = Number($('#cal-slider').value);
-  state.pxPerMm = pxW / CARD_MM;
+  state.pxPerMm = pendingPxPerMm;
   state.screenCalibrated = true;
   saveCal();
   updateTopBarStats();
@@ -1741,9 +1865,7 @@ $('#cal-reset-btn').addEventListener('click', () => {
   state.pxPerMm = defaultPxPerMm;
   state.screenCalibrated = false;
   saveCal();
-  const pxW = Math.round(state.pxPerMm * CARD_MM);
-  $('#cal-slider').value = pxW;
-  updateCalCard(pxW);
+  syncAllCalWidgets(state.pxPerMm);
   updateTopBarStats();
 });
 
@@ -2906,9 +3028,7 @@ renderVergence();
 // ── Init ─────────────────────────────────────────────────────────────────────
 loadSaved();
 syncCtxUI();
-const initPxW = Math.round(state.pxPerMm * CARD_MM);
-$('#cal-slider').value = Math.max(160, Math.min(620, initPxW));
-updateCalCard(Number($('#cal-slider').value));
+syncAllCalWidgets(state.pxPerMm);
 updateTopBarStats();
 updateNpaTargetSizes();
 updateHistCount();
