@@ -2142,8 +2142,9 @@ async function initFaceLandmarker() {
   return faceLandmarker;
 }
 
-// Lightweight CV glasses-frame detector using Sobel horizontal/vertical edge contrast
-// across the nose bridge (landmark 168/6) vs forehead skin baseline (landmark 10)
+// Lightweight CV glasses-frame detector:
+// Looks specifically for strong HORIZONTAL edges (gy >> gx) across the mid-nose bridge (lm[6], below eyebrows)
+// and bilaterally below both eyes (lm[118], lm[347]), ignoring normal vertical nose/cheek shading (gx).
 function estimateGlassesPresence(video, lm, w, h) {
   const pw = 160, ph = Math.round(160 * (h / w));
   if (probeCanvas.width !== pw || probeCanvas.height !== ph) {
@@ -2151,7 +2152,7 @@ function estimateGlassesPresence(video, lm, w, h) {
   }
   probeCtx.drawImage(video, 0, 0, pw, ph);
 
-  function regionEdgeEnergy(cxNorm, cyNorm, rw, rh) {
+  function regionHV(cxNorm, cyNorm, rw, rh) {
     const x0 = Math.max(1, Math.min(pw - rw - 2, Math.round(cxNorm * pw - rw / 2)));
     const y0 = Math.max(1, Math.min(ph - rh - 2, Math.round(cyNorm * ph - rh / 2)));
     const img = probeCtx.getImageData(x0, y0, rw, rh).data;
@@ -2159,28 +2160,46 @@ function estimateGlassesPresence(video, lm, w, h) {
     for (let i = 0; i < rw * rh; i++) {
       gray[i] = 0.299 * img[i * 4] + 0.587 * img[i * 4 + 1] + 0.114 * img[i * 4 + 2];
     }
-    let sum = 0, count = 0;
+    let sumGx = 0, sumGy = 0, maxGy = 0, count = 0;
     for (let y = 1; y < rh - 1; y++) {
       for (let x = 1; x < rw - 1; x++) {
         const gy = Math.abs(gray[(y + 1) * rw + x] - gray[(y - 1) * rw + x]);
         const gx = Math.abs(gray[y * rw + (x + 1)] - gray[y * rw + (x - 1)]);
-        sum += gy * 1.2 + gx * 0.6;
+        sumGy += gy; sumGx += gx;
+        if (gy > maxGy) maxGy = gy;
         count++;
       }
     }
-    return count ? sum / count : 0;
+    return { gx: count ? sumGx / count : 0, gy: count ? sumGy / count : 0, maxGy };
   }
 
-  // Nose bridge (168) + lower orbital zones (below eyes 118, 347) vs cheek/forehead baseline (151)
-  const bridgeE = regionEdgeEnergy(lm[168].x, lm[168].y, 14, 14);
-  const underLE = regionEdgeEnergy(lm[118].x, lm[118].y, 16, 12);
-  const underRE = regionEdgeEnergy(lm[347].x, lm[347].y, 16, 12);
-  const baseE = Math.max(4, regionEdgeEnergy(lm[151].x, lm[151].y, 16, 12));
+  // Mid-nose bridge (lm[6], below brows to avoid eyebrow false positives) & under-eye zones vs forehead (lm[151])
+  const bridge = regionHV(lm[6].x, lm[6].y, 12, 12);
+  const underL = regionHV(lm[118].x, lm[118].y, 14, 10);
+  const underR = regionHV(lm[347].x, lm[347].y, 14, 10);
+  const base = regionHV(lm[151].x, lm[151].y, 16, 12);
 
-  const ratio = ((bridgeE * 1.15) + (underLE + underRE) * 0.45) / (baseE * 2.05);
-  const instantProb = Math.max(0, Math.min(1, (ratio - 1.18) / 1.1));
-  state.glassesProb = state.glassesProb * 0.85 + instantProb * 0.15;
-  state.glassesState = state.glassesProb > 0.52 ? 'glasses' : 'no_frames';
+  // Glasses bridge creates a crisp horizontal bar (gy strongly exceeds gx AND exceeds forehead noise floor)
+  const bridgeHoriz = Math.max(0, bridge.gy - bridge.gx * 0.95);
+  const underMinHoriz = Math.min(
+    Math.max(0, underL.gy - underL.gx * 0.85),
+    Math.max(0, underR.gy - underR.gx * 0.85)
+  );
+  const floor = Math.max(10, base.gy * 2.2);
+
+  // Require clear bridge bar OR strong bilateral lower-frame edges + high peak horizontal edge
+  const bridgeScore = Math.max(0, Math.min(1, (bridgeHoriz - floor * 0.75) / (floor * 1.4)));
+  const underScore = Math.max(0, Math.min(1, (underMinHoriz - floor * 0.65) / (floor * 1.3)));
+  const peakOk = bridge.maxGy > 48 || (underL.maxGy > 45 && underR.maxGy > 45);
+  const instantProb = peakOk ? Math.min(1, bridgeScore * 0.7 + underScore * 0.5) : 0;
+
+  state.glassesProb = state.glassesProb * 0.88 + instantProb * 0.12;
+  if (state.frameCheckCounter < 36) {
+    state.glassesState = 'unknown';
+    return;
+  }
+  if (state.glassesProb > 0.72) state.glassesState = 'glasses';
+  else if (state.glassesProb < 0.35) state.glassesState = 'no_frames';
 }
 
 function checkWearMismatch() {
@@ -2190,7 +2209,7 @@ function checkWearMismatch() {
     return;
   }
   if (state.glassesState === 'glasses' && state.wear !== 'glasses') {
-    $('#wear-mismatch-text').innerHTML = `<strong>AI Camera noticed glasses frames</strong>, while session is tagged <strong>${state.wear}</strong>. Switch to Glasses (enables vertex minification adjustment)?`;
+    $('#wear-mismatch-text').innerHTML = `<strong>AI Camera thinks you may be wearing glasses</strong>, while session is tagged <strong>${state.wear}</strong>. Switch to Glasses?`;
     $('#wear-mismatch-apply').textContent = 'Switch to Glasses';
     $('#wear-mismatch-apply').dataset.targetWear = 'glasses';
     bar.style.display = 'flex';
