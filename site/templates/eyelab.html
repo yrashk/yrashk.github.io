@@ -541,7 +541,7 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
       <button type="button" data-tab="astigmatism">Astigmatism</button>
       <button type="button" data-tab="contrast">Contrast &amp; Tear</button>
       <button type="button" data-tab="amsler">Grid &amp; Double</button>
-      <button type="button" data-tab="trainer">Eye Trainer</button>
+      <button type="button" data-tab="trainer">Destrain &amp; Train</button>
       <button type="button" data-tab="history">History</button>
       <button type="button" data-tab="science">Science</button>
     </nav>
@@ -561,8 +561,8 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
         <button type="button" class="nav-btn" data-tab="contrast"><span>Contrast &amp; Tear Film</span><span class="tag">Dry Eye</span></button>
         <button type="button" class="nav-btn" data-tab="amsler"><span>Amsler &amp; Doubling</span><span class="tag">Binoc</span></button>
 
-        <div class="nav-sec">Training &amp; Rehab</div>
-        <button type="button" class="nav-btn" data-tab="trainer"><span>Eye Trainer</span><span class="tag">Drills</span></button>
+        <div class="nav-sec">Destrain &amp; Rehab</div>
+        <button type="button" class="nav-btn" data-tab="trainer"><span>Destrain &amp; Trainer</span><span class="tag">Relief</span></button>
 
         <div class="nav-sec">Data &amp; Reference</div>
         <button type="button" class="nav-btn" data-tab="history"><span>History &amp; Compare</span><span class="tag" id="hist-count">0</span></button>
@@ -1033,11 +1033,38 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
           </div>
         </div>
 
-        <!-- 10. EYE TRAINER -->
+        <!-- 10. EYE DESTRAIN & TRAINER -->
         <div class="pane" id="pane-trainer">
           <div>
-            <h1 class="h1-stage">Evidence-Based Eye Trainer</h1>
-            <p class="lede">Targeted orthoptic and ergonomic drills with live MediaPipe eye/head feedback. <strong>Optical reality check:</strong> a flat screen cannot optically simulate infinity (light still focuses at 40–50 cm), so true lens relaxation pairs this screen with a real distant target (&ge; 6 m away), while on-screen drills train blink completeness, pursuit/saccades, and vergence relaxation.</p>
+            <h1 class="h1-stage">Eye Destrain &amp; Orthoptic Trainer</h1>
+            <p class="lede">Built for heavy screen work and contact-lens fatigue. Audio chimes let you <strong>look away or close your eyes</strong> without watching the screen. <strong>Optical note:</strong> a flat screen cannot simulate infinity, so ciliary relaxation pairs audio cues with a real far target (&ge; 6 m away).</p>
+          </div>
+
+          <!-- Destrain Suite -->
+          <div class="card" style="border-color:color-mix(in oklab,var(--sage) 45%,var(--line))">
+            <div class="card-title">
+              <span>Quick Screen Destrain (Audio-Guided · No Screen Staring)</span>
+              <span id="destrain-status" style="color:var(--sage)">Ready</span>
+            </div>
+            <p style="margin:0;color:var(--bone-2);font-size:13px">Pick a relief break below. A soft Web Audio bell chimes at every transition and finish so your eyes stay off the display.</p>
+            <div class="btn-row">
+              <button id="destrain-2min-btn" class="btn primary" type="button">Start 2-Min Full Screen Reset</button>
+              <button id="destrain-2020-btn" class="btn sage" type="button">20-20-20 Unwind (20s)</button>
+              <button id="destrain-palm-btn" class="btn ice" type="button">Dark Palming Rest (60s)</button>
+              <button id="destrain-breath-btn" class="btn" type="button">Breath + Blink Flush (45s)</button>
+              <button id="destrain-stop-btn" class="btn danger sm" type="button" style="display:none">Stop</button>
+            </div>
+            <div id="destrain-box" class="insight-banner good" style="display:none">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px">
+                <strong id="destrain-phase" style="font-size:15px">—</strong>
+                <span id="destrain-clock" style="font:600 18px/1 var(--mono);color:var(--sage)">00:00</span>
+              </div>
+              <div id="destrain-cue" style="font-size:13.5px;color:var(--bone-2)"></div>
+            </div>
+            <div class="btn-row" style="padding-top:4px;border-top:1px solid var(--line)">
+              <button id="reminder-20m-btn" class="btn sm" type="button">20-Min Break Chime: Off</button>
+              <span id="reminder-20m-status" style="font:500 11.5px/1.3 var(--mono);color:var(--bone-3)">Keeps a quiet 20-min reminder while this tab is open</span>
+            </div>
           </div>
 
           <!-- Drill 1: Far-Near Accommodative Rock -->
@@ -3024,6 +3051,156 @@ $('#verg-save-btn').addEventListener('click', () => {
   setTimeout(() => { $('#verg-save-btn').textContent = 'Log Successful Fusion'; }, 1400);
 });
 renderVergence();
+
+// ── 10. EYE DESTRAIN (Web Audio Chimes, 20-20-20, Palming, Breath+Blink) ────
+let audioCtx = null;
+function playChime(freq = 528, dur = 0.7) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(0.14, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + dur + 0.02);
+  } catch (e) {}
+}
+
+// Full-screen warm dark overlay for Eyes-Closed Palming Rest
+const palmOverlay = document.createElement('div');
+palmOverlay.style.cssText = 'display:none;position:fixed;inset:0;z-index:999;background:#050607;color:#b7b1a6;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;font-family:var(--sans)';
+palmOverlay.innerHTML = `
+  <div id="palm-ov-title" style="font:400 30px/1.2 var(--serif);color:#e9e4d9">Dark Palming Rest</div>
+  <div id="palm-ov-clock" style="font:600 44px/1 var(--mono);color:#8fb996;font-variant-numeric:tabular-nums">01:00</div>
+  <p id="palm-ov-cue" style="max-width:44ch;margin:0;font-size:15px;line-height:1.6;color:#7f7a71">Rub your palms together until warm, close your eyes, and gently cup your palms over your eye sockets with zero pressure on the eyeballs. Relax your brow and jaw until the chime rings.</p>
+  <button id="palm-ov-close" type="button" class="btn sm" style="margin-top:10px;border-color:#242a31;color:#7f7a71">End Early (Esc)</button>
+`;
+document.body.appendChild(palmOverlay);
+
+const destrain = { timer: null, steps: [], idx: 0, secLeft: 0, label: '', dark: false };
+
+function stopDestrain(completed) {
+  clearInterval(destrain.timer);
+  destrain.timer = null;
+  palmOverlay.style.display = 'none';
+  $('#destrain-stop-btn').style.display = 'none';
+  if (completed) {
+    playChime(660, 0.9);
+    setTimeout(() => playChime(880, 1.0), 220);
+    $('#destrain-status').textContent = 'Completed ✓';
+    $('#destrain-phase').textContent = `${destrain.label} — Complete`;
+    $('#destrain-clock').textContent = '00:00';
+    $('#destrain-cue').textContent = 'Notice if text feels calmer and easier to lock onto now.';
+    recordEntry('Eye Destrain', `${destrain.label} completed`, { routine: destrain.label });
+  } else {
+    $('#destrain-status').textContent = 'Ready';
+    $('#destrain-box').style.display = 'none';
+  }
+}
+
+function fmtSec(s) {
+  const m = Math.floor(s / 60), r = s % 60;
+  return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+}
+
+function renderDestrainStep() {
+  const cur = destrain.steps[destrain.idx];
+  if (!cur) { stopDestrain(true); return; }
+  const clockStr = fmtSec(destrain.secLeft);
+  $('#destrain-status').textContent = `Running (${destrain.idx + 1}/${destrain.steps.length})`;
+  $('#destrain-phase').textContent = cur.title;
+  $('#destrain-clock').textContent = clockStr;
+  $('#destrain-cue').textContent = cur.cue;
+  if (cur.dark) {
+    palmOverlay.style.display = 'flex';
+    $('#palm-ov-title').textContent = cur.title;
+    $('#palm-ov-clock').textContent = clockStr;
+    $('#palm-ov-cue').textContent = cur.cue;
+  } else {
+    palmOverlay.style.display = 'none';
+  }
+}
+
+function startDestrain(label, steps) {
+  stopDestrain(false);
+  destrain.label = label;
+  destrain.steps = steps;
+  destrain.idx = 0;
+  destrain.secLeft = steps[0].sec;
+  $('#destrain-box').style.display = 'block';
+  $('#destrain-stop-btn').style.display = 'inline-flex';
+  playChime(528, 0.55);
+  renderDestrainStep();
+  destrain.timer = setInterval(() => {
+    destrain.secLeft--;
+    if (destrain.secLeft <= 0) {
+      destrain.idx++;
+      if (destrain.idx >= destrain.steps.length) {
+        stopDestrain(true);
+        return;
+      }
+      destrain.secLeft = destrain.steps[destrain.idx].sec;
+      playChime(587, 0.55);
+    }
+    renderDestrainStep();
+  }, 1000);
+}
+
+$('#destrain-2020-btn').addEventListener('click', () => startDestrain('20-20-20 Unwind', [
+  { title: 'Look Far (≥ 6 m / 20 ft)', sec: 20, dark: false, cue: 'Gaze softly at the farthest object you can see (window or far wall). Let your eyes unfocus slightly, drop your shoulders, and blink naturally until the chime.' },
+]));
+
+$('#destrain-palm-btn').addEventListener('click', () => startDestrain('Dark Palming Rest (60s)', [
+  { title: 'Warm Dark Palming', sec: 60, dark: true, cue: 'Rub your palms warm, close your eyes, and gently cup your hands over your eye sockets with zero pressure on the eyeballs. Breathe slowly until the chime.' },
+]));
+
+$('#destrain-breath-btn').addEventListener('click', () => startDestrain('Breath + Blink Flush (45s)', [
+  { title: 'Slow Exhale + Full Blinks', sec: 45, dark: false, cue: 'Inhale 4s through your nose → exhale 6s while relaxing your brow. At the end of each exhale, do 2 slow, complete blinks to recoat dry lenses.' },
+]));
+
+$('#destrain-2min-btn').addEventListener('click', () => startDestrain('2-Min Full Screen Reset', [
+  { title: 'Step 1/4 · 20-20-20 Far Gaze', sec: 25, dark: false, cue: 'Look at a real distant object ≥ 6 m away. Unclench your jaw and let the focusing muscle fully release.' },
+  { title: 'Step 2/4 · Slow Full-Blink Flush', sec: 25, dark: false, cue: 'Close eyelids completely for 1 second, gentle squeeze, then open. Repeat 6–8 times to restore the tear film.' },
+  { title: 'Step 3/4 · Dark Palming Rest', sec: 50, dark: true, cue: 'Rub palms warm and cup gently over closed eyes (no pressure on eyeballs). Let visual afterimages fade into dark.' },
+  { title: 'Step 4/4 · Soft Re-Entry', sec: 20, dark: false, cue: 'Lower your hands, blink gently, glance across the room once, then return to your screen at ≥ 50 cm distance.' },
+]));
+
+$('#destrain-stop-btn').addEventListener('click', () => stopDestrain(false));
+$('#palm-ov-close').addEventListener('click', () => stopDestrain(false));
+window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && destrain.timer) stopDestrain(false); });
+
+// Recurring 20-Minute Break Reminder
+let rem20Id = null, rem20Next = 0, rem20Tick = null;
+$('#reminder-20m-btn').addEventListener('click', () => {
+  if (!rem20Id) {
+    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
+    rem20Next = Date.now() + 20 * 60 * 1000;
+    rem20Id = setInterval(() => {
+      playChime(528, 0.8);
+      setTimeout(() => playChime(660, 0.9), 260);
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('EyeLab · 20-20-20 Break', { body: 'Look 6 m away for 20 seconds and do 5 full blinks.' });
+      }
+      rem20Next = Date.now() + 20 * 60 * 1000;
+    }, 20 * 60 * 1000);
+    rem20Tick = setInterval(() => {
+      const s = Math.max(0, Math.round((rem20Next - Date.now()) / 1000));
+      $('#reminder-20m-status').textContent = `Next break chime in ${fmtSec(s)}`;
+    }, 1000);
+    $('#reminder-20m-btn').textContent = '20-Min Break Chime: On';
+    $('#reminder-20m-btn').classList.add('sage');
+  } else {
+    clearInterval(rem20Id); clearInterval(rem20Tick); rem20Id = null;
+    $('#reminder-20m-btn').textContent = '20-Min Break Chime: Off';
+    $('#reminder-20m-btn').classList.remove('sage');
+    $('#reminder-20m-status').textContent = 'Keeps a quiet 20-min reminder while this tab is open';
+  }
+});
 
 // ── Init ─────────────────────────────────────────────────────────────────────
 loadSaved();
