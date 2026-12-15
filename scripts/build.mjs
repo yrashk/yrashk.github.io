@@ -443,10 +443,12 @@ const feedLinks = `<link rel="alternate" type="application/rss+xml" title="${esc
 shell = shell.includes("</head>") ? shell.replace("</head>", feedLinks + "</head>") : feedLinks + shell;
 write("index.html", shell);
 
-// 5. static files, standalone apps (/emdr/), 404, robots, CNAME
+// 5. static files, standalone apps (/emdr/, /eyelab/), 404, robots, CNAME
 if (existsSync(STATIC)) cpSync(STATIC, DIST, { recursive: true });
+let emdrHtml = "";
+let eyelabHtml = "";
 if (existsSync(join(TEMPLATES, "emdr.html"))) {
-  const emdrHtml = render(tpl("emdr.html"), {
+  emdrHtml = render(tpl("emdr.html"), {
     siteTitle: SITE_TITLE, author: AUTHOR, canonical: `${ORIGIN}/emdr/`,
     homesJson: JSON.stringify(HOMES).replace(/</g, "\\u003c"),
     homesNames: HOMES.map((h) => h.n).join(" · "),
@@ -455,17 +457,18 @@ if (existsSync(join(TEMPLATES, "emdr.html"))) {
   });
   write("emdr/index.html", emdrHtml);
   if (existsSync(join(TEMPLATES, "emdr.webmanifest"))) write("emdr/manifest.webmanifest", tpl("emdr.webmanifest"));
-  if (existsSync(join(TEMPLATES, "emdr-sw.js"))) {
-    const swTpl = tpl("emdr-sw.js");
-    const cacheVersion = createHash("sha256").update(emdrHtml).update(swTpl).digest("hex").slice(0, 10);
-    write("sw.js", render(swTpl, { cacheVersion }));
-  }
 }
 if (existsSync(join(TEMPLATES, "eyelab.html"))) {
-  const eyelabHtml = render(tpl("eyelab.html"), {
+  eyelabHtml = render(tpl("eyelab.html"), {
     siteTitle: SITE_TITLE, author: AUTHOR, canonical: `${ORIGIN}/eyelab/`,
   });
   write("eyelab/index.html", eyelabHtml);
+  if (existsSync(join(TEMPLATES, "eyelab.webmanifest"))) write("eyelab/manifest.webmanifest", tpl("eyelab.webmanifest"));
+}
+if (existsSync(join(TEMPLATES, "emdr-sw.js"))) {
+  const swTpl = tpl("emdr-sw.js");
+  const cacheVersion = createHash("sha256").update(emdrHtml).update(eyelabHtml).update(swTpl).digest("hex").slice(0, 10);
+  write("sw.js", render(swTpl, { cacheVersion }));
 }
 write("404.html", render(tpl("404.html"), { siteTitle: SITE_TITLE }));
 if (!existsSync(join(DIST, "robots.txt"))) write("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}/sitemap.xml\n`);

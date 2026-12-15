@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EyeLab">
+<link rel="manifest" href="/eyelab/manifest.webmanifest">
 <script>(function(){var t='dark';try{var q=new URLSearchParams(location.search).get('theme');if(q==='paper'||q==='dark'){localStorage.setItem('yr-theme',q);t=q;}else{t=localStorage.getItem('yr-theme')==='paper'?'paper':'dark';}}catch(e){}document.documentElement.setAttribute('data-theme',t);})()</script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="EyeLab — {{siteTitle}}">
@@ -422,6 +423,29 @@ details.guide-box[open] summary::after{content:"−"}
 }
 .result-meaning{margin-top:6px; padding-top:6px; border-top:1px solid rgba(255,255,255,.08); font-size:12.5px; color:var(--bone-2)}
 :root[data-theme="paper"] .result-meaning{border-top-color:rgba(0,0,0,.09)}
+.live-coach{
+  font:500 12px/1.35 var(--sans); padding:5px 10px; border-radius:5px;
+  background:rgba(16,18,20,.07); color:rgba(16,18,20,.82); text-align:center;
+  max-width:52ch;
+}
+.test-arena.dark-surface .live-coach{background:rgba(255,255,255,.08); color:rgba(242,238,230,.85)}
+.eye-nudge{
+  display:none; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
+  padding:8px 12px; border-radius:6px; background:var(--ice-dim);
+  border:1px solid color-mix(in oklab,var(--ice) 45%,var(--line));
+  font:500 12.5px/1.35 var(--sans); color:var(--bone);
+}
+.score-scale{margin-top:8px; display:flex; flex-direction:column; gap:4px}
+.score-bar{
+  position:relative; height:8px; border-radius:4px;
+  background:linear-gradient(90deg,var(--sage) 0%,var(--amber) 50%,var(--signal) 100%);
+}
+.score-pin{
+  position:absolute; top:-3px; width:14px; height:14px; border-radius:50%;
+  background:#fff; border:2.5px solid #101214; transform:translateX(-50%);
+  box-shadow:0 1px 4px rgba(0,0,0,.45);
+}
+.score-labels{display:flex; justify-content:space-between; font:500 10px/1 var(--mono); color:var(--bone-3)}
 
 .hist-table-wrap{overflow-x:auto}
 table.hist{width:100%; border-collapse:collapse; font-size:12.5px}
@@ -502,7 +526,8 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
     </span>
   </div>
   <div class="tools">
-    <button id="guides-btn" type="button" title="Expand or collapse all beginner guides" aria-pressed="true">guides</button>
+    <button id="voice-btn" type="button" title="Toggle spoken voice guidance (ideal when eyes are tired or closed)" aria-pressed="true">voice: on</button>
+    <button id="guides-btn" type="button" title="Expand or collapse all beginner guides" aria-pressed="true">guides: on</button>
     <button id="theme-btn" type="button" title="Toggle dark/paper theme">theme</button>
   </div>
 </header>
@@ -840,6 +865,7 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
             <div id="acuity-display" style="display:flex;align-items:center;justify-content:center;min-height:150px">
               <span style="font:500 14px/1.4 var(--mono);color:rgba(16,18,20,.65);text-align:center">Press <strong>Start Acuity Test</strong><br>Use arrow keys / WASD or buttons below</span>
             </div>
+            <div id="acuity-coach" class="live-coach">Relax your eyes at your normal reading distance — press Start when ready.</div>
           </div>
 
           <div id="acuity-controls-E" style="display:flex;flex-direction:column;align-items:center;gap:10px">
@@ -893,6 +919,7 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
                 <div id="npa-fine-1" style="font-family:var(--sans);font-size:11px;margin-bottom:6px">8pt: Crisp edges on letters like e, a, s, c, 8, 6, 9 reveal whether accommodation is locked or lagging behind the text plane.</div>
                 <div id="npa-fine-2" style="font-family:var(--mono);font-size:9px;letter-spacing:.02em">6pt: 0123456789 · H K N O R S V Z · focus lock check · |||| ≡≡≡≡</div>
               </div>
+              <div id="npa-coach" class="live-coach">Start ~50 cm away so the 6pt line is crisp, then slowly move closer until it blurs.</div>
             </div>
             <div class="btn-row">
               <button id="npa-mark-btn" class="btn primary lg" type="button">Mark Blur Point (Space)</button>
@@ -967,6 +994,14 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
               <div class="guide-col"><strong>Reading your score</strong><strong>All equal</strong> = no obvious directional blur · <strong>Specific angles darker</strong> (e.g. 90° vs 0°) = directional astigmatism or lens rotation worth checking at your next exam.</div>
             </div>
           </details>
+
+          <div class="eye-nudge" id="astig-eye-nudge">
+            <span><strong>Tip:</strong> Astigmatism is best tested <strong>one eye at a time</strong>. Cover one eye and pick:</span>
+            <div class="btn-row">
+              <button type="button" class="btn sm" data-quick-eye="OS">Test Left (OS)</button>
+              <button type="button" class="btn sm" data-quick-eye="OD">Test Right (OD)</button>
+            </div>
+          </div>
 
           <div class="test-arena" style="min-height:330px">
             <div class="arena-meta">
@@ -1060,6 +1095,13 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
               <span id="amsler-marks-count" style="color:var(--bone-3)">0 marks</span>
             </div>
             <p style="margin:0;color:var(--bone-2);font-size:13px">Cover one eye. Focus strictly on the center dot at ~35 cm. Tap or drag on the grid to mark any wavy, blurry, or missing areas.</p>
+            <div class="eye-nudge" id="amsler-eye-nudge">
+              <span><strong>Tip:</strong> Screen Amsler Grid <strong>one eye at a time</strong>. Cover one eye and pick:</span>
+              <div class="btn-row">
+                <button type="button" class="btn sm" data-quick-eye="OS">Test Left (OS)</button>
+                <button type="button" class="btn sm" data-quick-eye="OD">Test Right (OD)</button>
+              </div>
+            </div>
             <div class="amsler-wrap">
               <canvas id="amsler-canvas" width="360" height="360"></canvas>
               <div class="btn-row">
@@ -1649,9 +1691,17 @@ function syncCtxUI() {
   $('#manual-dist-val').textContent = state.manualDistCm + ' cm';
   const lensShort = { spherical:'sph', toric:'toric', multifocal:'multi', monovision:'mono' }[state.lensType] || state.lensType;
   $('#bar-wear-val').textContent = state.wear + (state.wear !== 'bare' ? ' · ' + lensShort : '');
+  const showEyeNudge = state.eye === 'OU';
+  if ($('#astig-eye-nudge')) $('#astig-eye-nudge').style.display = showEyeNudge ? 'flex' : 'none';
+  if ($('#amsler-eye-nudge')) $('#amsler-eye-nudge').style.display = showEyeNudge ? 'flex' : 'none';
   updateTopBarStats();
   renderOpticsModel();
 }
+
+$$('[data-quick-eye]').forEach((b) => b.addEventListener('click', () => {
+  state.eye = b.dataset.quickEye;
+  saveCtx(); syncCtxUI();
+}));
 
 $$('#seg-wear button').forEach((b) => b.addEventListener('click', () => {
   state.wear = b.dataset.wear;
@@ -1698,6 +1748,14 @@ function updateTopBarStats() {
   $('#cal-pxmm-label').textContent = `${state.pxPerMm.toFixed(2)} px/mm (${Math.round(state.pxPerMm * 25.4)} PPI)`;
   $('#cam-cal-status').textContent = state.camFocalPx ? 'Calibrated' : 'Default FOV';
   $('#npa-live-cm').textContent = `${Math.round(d)} cm (${(100 / Math.max(8, d)).toFixed(1)} D)`;
+  const npaCoach = $('#npa-coach');
+  if (npaCoach) {
+    npaCoach.textContent = d > 44
+      ? `At ${Math.round(d)} cm — good starting point. Slowly move closer while watching the 6pt line.`
+      : d >= 26
+        ? `At ${Math.round(d)} cm — watch the 6pt letters closely; tap Mark Blur Point (Space) the instant they soften.`
+        : `Very close (${Math.round(d)} cm)! Tap Mark Blur Point if text blurs, or great focusing range if still crisp.`;
+  }
 }
 
 // ── Expert System & Hypothesis Engine ────────────────────────────────────────
@@ -2314,16 +2372,32 @@ function loopCamera() {
       const eyeSpan = Math.max(0.01, Math.abs(lm[263].x - lm[33].x));
       state.yawDeg = ((lm[1].x - eyeMidX) / eyeSpan) * 60;
 
-      // Blendshapes: blink & squint
+      // Blendshapes: blink, squint, and iris gaze direction
       let blinkL = 0, blinkR = 0, squintL = 0, squintR = 0;
+      let lookOutL = 0, lookInL = 0, lookOutR = 0, lookInR = 0, lookUp = 0, lookDown = 0;
       if (bs) {
         for (const c of bs) {
-          if (c.categoryName === 'eyeBlinkLeft') blinkL = c.score;
-          else if (c.categoryName === 'eyeBlinkRight') blinkR = c.score;
-          else if (c.categoryName === 'eyeSquintLeft') squintL = c.score;
-          else if (c.categoryName === 'eyeSquintRight') squintR = c.score;
+          switch (c.categoryName) {
+            case 'eyeBlinkLeft': blinkL = c.score; break;
+            case 'eyeBlinkRight': blinkR = c.score; break;
+            case 'eyeSquintLeft': squintL = c.score; break;
+            case 'eyeSquintRight': squintR = c.score; break;
+            case 'eyeLookOutLeft': lookOutL = c.score; break;
+            case 'eyeLookInLeft': lookInL = c.score; break;
+            case 'eyeLookOutRight': lookOutR = c.score; break;
+            case 'eyeLookInRight': lookInR = c.score; break;
+            case 'eyeLookUpLeft': case 'eyeLookUpRight': lookUp += c.score * 0.5; break;
+            case 'eyeLookDownLeft': case 'eyeLookDownRight': lookDown += c.score * 0.5; break;
+          }
         }
       }
+      // Horizontal gaze (-1 = screen left, +1 = screen right, mirrored for front cam)
+      const rawGazeX = ((lookInL + lookOutR) - (lookOutL + lookInR)) * 0.5;
+      const rawGazeY = lookDown - lookUp;
+      state.gazeX = (state.gazeX || 0) * 0.65 + rawGazeX * 0.35;
+      state.gazeY = (state.gazeY || 0) * 0.65 + rawGazeY * 0.35;
+      state.lookingAway = Math.abs(state.yawDeg) > 18 || lookUp > 0.45 || Math.abs(state.gazeX) > 0.55;
+
       const blinkAvg = (blinkL + blinkR) / 2;
       state.blinkAvg = blinkAvg;
       if (blinkAvg > 0.52 && !state.inBlink) {
@@ -2335,7 +2409,15 @@ function loopCamera() {
       }
 
       state.squintScore = (squintL + squintR) / 2;
-      if (acuity.active) state.squintSamples.push(state.squintScore);
+      if (acuity.active) {
+        state.squintSamples.push(state.squintScore);
+        if (state.squintScore > 0.44) speak('Try to relax your eyelids and avoid squinting.', { throttleKey: 'squint', throttleMs: 8000 });
+      }
+      // Live head-tilt coaching on Astigmatism Fan
+      if (state.tab === 'astigmatism' && Math.abs(state.rollDeg) > 6) {
+        $('#astig-selected-label').textContent = `Level head (tilted ${Math.round(state.rollDeg)}°)`;
+        speak('Level your head for an accurate astigmatism axis.', { throttleKey: 'astig-tilt', throttleMs: 9000 });
+      }
 
       // Update UI metrics
       const bpm = currentBlinkRate();
@@ -2431,6 +2513,21 @@ function renderAcuityStimulus() {
   $('#acuity-trial-info').textContent = `Trial ${acuity.trials + 1}/${acuity.maxTrials} · Reversals: ${acuity.reversals.length}/6`;
   $('#acuity-size-info').textContent = `LogMAR ${acuity.logMAR.toFixed(2)} (${snellen}) · ${px.toFixed(1)}px @ ${Math.round(activeDistCm())}cm`;
 
+  const coach = $('#acuity-coach');
+  if (coach) {
+    if (state.camRunning && state.facePresent && state.squintScore > 0.38) {
+      coach.textContent = 'Notice: squinting detected — relax your eyelids for a true unassisted score.';
+    } else if (acuity.trials < 2) {
+      coach.textContent = acuity.mode === 'E'
+        ? 'Warming up — tap the direction the E opens (or press Arrow / WASD keys).'
+        : 'Warming up — tap the matching letter below.';
+    } else if (acuity.reversals.length >= 2) {
+      coach.textContent = 'Zeroing in on your exact sharpest threshold — guessing when tiny is totally normal!';
+    } else {
+      coach.textContent = 'Letters shrink after 2 right answers — keep eyes relaxed at your normal distance.';
+    }
+  }
+
   const disp = $('#acuity-display');
   if (acuity.mode === 'E') {
     const rot = DIR_ROT[acuity.target];
@@ -2522,8 +2619,10 @@ function finishAcuity() {
   const squintNote = avgSquint !== null && avgSquint > 38
     ? ` You squinted ~${avgSquint}% during the test (natural pinhole compensation for blur).`
     : '';
+  const pinPct = Math.max(2, Math.min(98, ((threshold + 0.1) / 0.65) * 100));
   res.innerHTML = `<strong>Saved: ${snellen}</strong> (LogMAR ${threshold.toFixed(2)}) at ${entry.distCm} cm · ${entry.wear.toUpperCase()} (${entry.eye}) · Avg RT: ${avgRt} ms` +
     (avgSquint !== null ? ` · Avg squint: ${avgSquint}%` : '') +
+    `<div class="score-scale"><div class="score-bar"><div class="score-pin" style="left:${pinPct.toFixed(1)}%"></div></div><div class="score-labels"><span>20/16 Sharp</span><span>20/20 Standard</span><span>20/32 Mild</span><span>20/60+ Blur</span></div></div>` +
     `<div class="result-meaning"><strong>What this means:</strong> ${meaning}${effortNote}${squintNote}</div>`;
   $('#acuity-display').innerHTML = `<span style="font:600 22px/1.2 var(--mono);color:#101214">${snellen} · LogMAR ${threshold.toFixed(2)}</span>`;
 }
@@ -2626,7 +2725,12 @@ function renderDuochrome() {
   right.className = 'duo-side ' + (duo.swapped ? 'duo-red' : 'duo-green');
   left.innerHTML = ringSvg + letters;
   right.innerHTML = ringSvg + letters;
-  $('#duo-trial-meta').textContent = `Trial ${duo.trial + 1} of 3 · Look naturally without squinting`;
+  const trialCues = [
+    'Trial 1 of 3 · Glance naturally between Red & Green — which black rings look darker/crisper?',
+    'Trial 2 of 3 · Colors randomized to avoid bias — pick the sharper side without squinting',
+    'Trial 3 of 3 · Final confirmation check for chromatic balance',
+  ];
+  $('#duo-trial-meta').textContent = trialCues[duo.trial] || trialCues[0];
 }
 renderDuochrome();
 
@@ -2768,7 +2872,14 @@ $('#tear-btn').addEventListener('click', () => {
     $('#tear-btn').classList.remove('primary'); $('#tear-btn').classList.add('danger');
     $('#tear-status').textContent = 'Staring… tap when text hazes or you blink';
     tearInterval = setInterval(() => {
-      if (tearStart) $('#tear-timer-val').textContent = ((performance.now() - tearStart) / 1000).toFixed(1) + ' s';
+      if (!tearStart) return;
+      const s = (performance.now() - tearStart) / 1000;
+      $('#tear-timer-val').textContent = s.toFixed(1) + ' s';
+      $('#tear-status').textContent = s < 5
+        ? 'Keep staring naturally — tap the instant the letters haze or shimmer…'
+        : s < 10
+          ? 'Past 5s (borderline→good) — tap as soon as clarity breaks up or you blink'
+          : 'Past 10s (healthy tear stability!) — tap whenever you are ready to blink';
     }, 100);
     state.lastBlinkCallback = () => {
       if (tearStart && performance.now() - tearStart > 1200) stopTearTimer('camera blink');
@@ -2793,7 +2904,8 @@ function renderCS() {
   const v = Math.max(16, Math.min(245, Math.round(247 * (1 - contrast))));
   $('#cs-display').textContent = cs.target;
   $('#cs-display').style.color = `rgb(${v},${v},${v})`;
-  $('#cs-trial-info').textContent = `Trial ${cs.trials + 1} · Identify the faded letter`;
+  const band = cs.logCS < 0.9 ? 'High contrast (warm-up)' : cs.logCS < 1.35 ? 'Moderate contrast' : cs.logCS < 1.65 ? 'Fine low contrast (good!)' : 'Ultra-faint contrast (excellent!)';
+  $('#cs-trial-info').textContent = `Trial ${cs.trials + 1} · ${band}`;
   $('#cs-contrast-info').textContent = `logCS ${cs.logCS.toFixed(2)} (${(contrast * 100).toFixed(1)}% contrast)`;
 }
 
@@ -3152,12 +3264,26 @@ function drawPursuitFrame(now) {
     nx = pursuit.sx; ny = pursuit.sy;
   }
 
-  // Head stillness check via MediaPipe roll & yaw
+  // Head stillness + live MediaPipe iris gaze sync
   if (state.camRunning && state.facePresent) {
     const moved = Math.abs(state.rollDeg) > 7 || Math.abs(state.yawDeg) > 10;
-    if (moved) pursuit.headMoves++;
-    $('#pursuit-head-badge').textContent = moved ? 'Keep head still!' : 'Head steady ✓';
+    if (moved) {
+      pursuit.headMoves++;
+      speak('Keep your head still and follow with your eyes only.', { throttleKey: 'pursuit-head', throttleMs: 7000 });
+    }
+    const targetSide = (nx - 0.5) * 2; // -1..+1
+    const gazeMatch = Math.abs(targetSide) < 0.25 || (Math.sign(targetSide) === Math.sign(state.gazeX || 0));
+    pursuit.gazeTotal = (pursuit.gazeTotal || 0) + 1;
+    if (gazeMatch) pursuit.gazeHits = (pursuit.gazeHits || 0) + 1;
+    const syncPct = Math.round(((pursuit.gazeHits || 0) / Math.max(1, pursuit.gazeTotal)) * 100);
+    $('#pursuit-head-badge').textContent = moved ? 'Keep head still!' : `Head steady ✓ · Gaze sync ${syncPct}%`;
     $('#pursuit-head-badge').style.color = moved ? 'var(--signal)' : 'var(--sage)';
+
+    // Draw subtle cyan AI gaze indicator along horizontal band
+    const gx = Math.max(24, Math.min(W - 24, (0.5 + (state.gazeX || 0) * 0.75) * W));
+    ctx.strokeStyle = 'rgba(159,208,255,0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(gx, H - 22, 6, 0, Math.PI * 2); ctx.stroke();
   }
 
   const x = nx * W, y = ny * H;
@@ -3294,7 +3420,12 @@ function renderDestrainStep() {
   const cur = destrain.steps[destrain.idx];
   if (!cur) { stopDestrain(true); return; }
   const clockStr = fmtSec(destrain.secLeft);
-  $('#destrain-status').textContent = `Running (${destrain.idx + 1}/${destrain.steps.length})`;
+  const aiHint = (state.camRunning && cur.dark)
+    ? ((!state.facePresent || (state.blinkAvg || 0) > 0.62) ? ' · AI: Eyes resting ✓' : ' · AI: Close eyes & cup palms')
+    : (state.camRunning && cur.title.includes('Far'))
+      ? (state.lookingAway ? ' · AI: Looking far ✓' : ' · AI: Glance away from screen')
+      : '';
+  $('#destrain-status').textContent = `Running (${destrain.idx + 1}/${destrain.steps.length})${aiHint}`;
   $('#destrain-phase').textContent = cur.title;
   $('#destrain-clock').textContent = clockStr;
   $('#destrain-cue').textContent = cur.cue;
@@ -3302,7 +3433,7 @@ function renderDestrainStep() {
     palmOverlay.style.display = 'flex';
     $('#palm-ov-title').textContent = cur.title;
     $('#palm-ov-clock').textContent = clockStr;
-    $('#palm-ov-cue').textContent = cur.cue;
+    $('#palm-ov-cue').textContent = cur.cue + aiHint;
   } else {
     palmOverlay.style.display = 'none';
   }
@@ -3317,17 +3448,21 @@ function startDestrain(label, steps) {
   $('#destrain-box').style.display = 'block';
   $('#destrain-stop-btn').style.display = 'inline-flex';
   playChime(528, 0.55);
+  speak(`${steps[0].title}. ${steps[0].cue}`, { priority: true });
   renderDestrainStep();
   destrain.timer = setInterval(() => {
     destrain.secLeft--;
     if (destrain.secLeft <= 0) {
       destrain.idx++;
       if (destrain.idx >= destrain.steps.length) {
+        speak(`${destrain.label} complete. Gently return your gaze.`, { priority: true });
         stopDestrain(true);
         return;
       }
       destrain.secLeft = destrain.steps[destrain.idx].sec;
       playChime(587, 0.55);
+      const next = destrain.steps[destrain.idx];
+      speak(`${next.title}. ${next.cue}`, { priority: true });
     }
     renderDestrainStep();
   }, 1000);
@@ -3384,6 +3519,67 @@ $('#reminder-20m-btn').addEventListener('click', () => {
   }
 });
 
+// ── Voice Guidance Engine (Web Speech API, eyes-free / low-vision friendly) ──
+const STORE_VOICE = 'yr-vision-voice-v1';
+let voiceEnabled = true;
+const voiceThrottles = new Map();
+
+function speak(text, opts = {}) {
+  if (!voiceEnabled || !('speechSynthesis' in window) || !text) return;
+  const now = performance.now();
+  if (opts.throttleKey) {
+    const last = voiceThrottles.get(opts.throttleKey) || 0;
+    if (now - last < (opts.throttleMs || 6000)) return;
+    voiceThrottles.set(opts.throttleKey, now);
+  }
+  try {
+    if (opts.priority) window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.98;
+    u.pitch = 1.0;
+    u.volume = 0.92;
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function applyVoicePref(on) {
+  voiceEnabled = on;
+  $('#voice-btn').setAttribute('aria-pressed', on ? 'true' : 'false');
+  $('#voice-btn').textContent = on ? 'voice: on' : 'voice: off';
+  if (!on && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+try {
+  const vPref = localStorage.getItem(STORE_VOICE);
+  applyVoicePref(vPref !== 'off');
+} catch (e) {}
+
+$('#voice-btn').addEventListener('click', () => {
+  const next = !voiceEnabled;
+  applyVoicePref(next);
+  try { localStorage.setItem(STORE_VOICE, next ? 'on' : 'off'); } catch (e) {}
+  if (next) speak('Voice guidance enabled.', { priority: true });
+});
+
+// Spoken cues for key test milestones (non-invasive wrappers)
+$('#acuity-start').addEventListener('click', () => {
+  speak(acuity.mode === 'E' ? 'Acuity test started. Tap or press the direction the E opens.' : 'Acuity test started. Select the matching letter.', { priority: true });
+});
+$('#npa-mark-btn').addEventListener('click', () => {
+  const n = npaSamples.length;
+  const last = npaSamples[n - 1];
+  speak(n < 3 ? `Sample ${n} at ${Math.round(last)} centimeters. Back up and repeat.` : `Three samples complete. Average ${Math.round(npaSamples.reduce((a, b) => a + b, 0) / n)} centimeters. Tap Save to record.`, { priority: true });
+});
+$('#rock-btn').addEventListener('click', () => {
+  if (!rock.active) return;
+  speak(rock.phase === 'far' ? 'Look far across the room until sharp.' : 'Now focus on the near letters on screen.', { priority: true });
+});
+$('#blink-coach-start').addEventListener('click', () => {
+  speak('Blink rehab started. Close your eyelids completely, gentle squeeze for one second, then open.', { priority: true });
+});
+$('#tear-btn').addEventListener('click', () => {
+  if (tearStart) speak('Stare at the center letter without blinking. Tap the instant it hazes.', { priority: true });
+});
+
 // ── Beginner Guides & Welcome Card Toggle ────────────────────────────────────
 const STORE_GUIDES = 'yr-vision-guides-v1';
 function applyGuidesPref(open) {
@@ -3416,6 +3612,18 @@ updateTopBarStats();
 updateNpaTargetSizes();
 updateHistCount();
 renderExpertSystem();
+
+// ── Automatic Offline Service Worker (shared /sw.js with /emdr/) ─────────────
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !window.__eyelabReloaded) {
+      window.__eyelabReloaded = true;
+      location.reload();
+    }
+  });
+  navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(() => {});
+}
 </script>
 </body>
 </html>

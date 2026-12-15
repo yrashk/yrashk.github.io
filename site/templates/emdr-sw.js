@@ -1,10 +1,13 @@
-// Offline cache for yrashk.com/emdr (scoped to / so both /emdr and /emdr/ work offline).
-// Only intercepts /emdr routes and its shared assets; leaves the rest of yrashk.com untouched.
+// Offline cache for yrashk.com standalone apps (/emdr and /eyelab, scoped to / so bare and trailing-slash URLs work offline).
+// Only intercepts /emdr and /eyelab routes and their assets; leaves the rest of yrashk.com untouched.
 const CACHE = "yrashk-emdr-{{cacheVersion}}";
 const PRECACHE = [
   "/emdr/",
   "/emdr/index.html",
   "/emdr/manifest.webmanifest",
+  "/eyelab/",
+  "/eyelab/index.html",
+  "/eyelab/manifest.webmanifest",
   "/clock.js",
   "/favicon-32x32.png",
   "/favicon.png",
@@ -45,10 +48,16 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
-  // Cache Google Fonts used by /emdr so typography persists offline too
-  if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
-    const fromEmdr = (req.referrer || "").includes("/emdr");
-    if (!fromEmdr) return;
+  // Cache Google Fonts + MediaPipe WASM/model bundles used by /emdr and /eyelab so AI & typography work offline too
+  const isFontHost = url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
+  const isMediaPipeAsset =
+    (url.hostname === "cdn.jsdelivr.net" && url.pathname.includes("@mediapipe/tasks-vision")) ||
+    (url.hostname === "storage.googleapis.com" && url.pathname.includes("mediapipe-models/face_landmarker"));
+
+  if (isFontHost || isMediaPipeAsset) {
+    const ref = req.referrer || "";
+    const fromApp = ref.includes("/emdr") || ref.includes("/eyelab");
+    if (isFontHost && !fromApp) return;
     event.respondWith(
       caches.open(CACHE).then(async (cache) => {
         const cached = await cache.match(req);
@@ -64,43 +73,47 @@ self.addEventListener("fetch", (event) => {
 
   if (url.origin !== self.location.origin) return;
 
-  // Bare /emdr (no trailing slash): redirect cleanly to /emdr/ (works online and offline,
-  // avoiding the Service Worker spec error from returning a redirected:true response to a navigation).
-  if (url.pathname === "/emdr") {
-    event.respondWith(Response.redirect(new URL("/emdr/" + url.search, self.location.origin).href, 302));
+  // Bare /emdr or /eyelab (no trailing slash): redirect cleanly to trailing slash (works online and offline)
+  if (url.pathname === "/emdr" || url.pathname === "/eyelab") {
+    event.respondWith(Response.redirect(new URL(url.pathname + "/" + url.search, self.location.origin).href, 302));
     return;
   }
 
-  // Navigation to /emdr/ or /emdr/index.html: network-first bypassing HTTP cache, offline fallback
-  if (url.pathname === "/emdr/" || url.pathname === "/emdr/index.html") {
+  // Navigation to /emdr/ or /eyelab/ index: network-first bypassing HTTP cache, offline fallback
+  const appMatch = url.pathname.match(/^\/(emdr|eyelab)\/(?:index\.html)?$/);
+  if (appMatch) {
+    const app = appMatch[1];
+    const indexPath = `/${app}/index.html`;
+    const rootPath = `/${app}/`;
     event.respondWith(
-      fetch(new Request("/emdr/index.html", { cache: "no-cache" }))
+      fetch(new Request(indexPath, { cache: "no-cache" }))
         .then((res) => {
           const clean = cleanResponse(res);
           if (clean && clean.ok) {
             const copy = clean.clone();
             caches.open(CACHE).then((c) => {
-              c.put("/emdr/", copy.clone());
-              c.put("/emdr/index.html", copy);
+              c.put(rootPath, copy.clone());
+              c.put(indexPath, copy);
             });
           }
           return clean;
         })
         .catch(async () => {
           const cache = await caches.open(CACHE);
-          return (await cache.match("/emdr/index.html")) || (await cache.match("/emdr/"));
+          return (await cache.match(indexPath)) || (await cache.match(rootPath));
         })
     );
     return;
   }
 
-  // EMDR-owned assets and shared clock/icons: stale-while-revalidate with ignoreSearch for ?v= hashes
-  const isEmdrAsset =
+  // App-owned assets and shared clock/icons: stale-while-revalidate with ignoreSearch for ?v= hashes
+  const isAppAsset =
     url.pathname.startsWith("/emdr/") ||
+    url.pathname.startsWith("/eyelab/") ||
     url.pathname === "/clock.js" ||
     /^\/(favicon|apple-touch-icon)/.test(url.pathname);
 
-  if (isEmdrAsset) {
+  if (isAppAsset) {
     event.respondWith(
       caches.open(CACHE).then(async (cache) => {
         const cached = await cache.match(req, { ignoreSearch: true });
