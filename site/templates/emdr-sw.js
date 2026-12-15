@@ -11,12 +11,21 @@ const PRECACHE = [
   "/apple-touch-icon.png",
 ];
 
+function cleanResponse(res) {
+  if (!res || !res.redirected) return res;
+  return new Response(res.body, {
+    status: res.status,
+    statusText: res.statusText,
+    headers: res.headers,
+  });
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE)
       .then((cache) => Promise.all(
         PRECACHE.map((u) => fetch(new Request(u, { cache: "no-cache" })).then((res) => {
-          if (res && res.ok) return cache.put(u, res);
+          if (res && res.ok) return cache.put(u, cleanResponse(res));
         }))
       ))
       .then(() => self.skipWaiting())
@@ -55,19 +64,27 @@ self.addEventListener("fetch", (event) => {
 
   if (url.origin !== self.location.origin) return;
 
-  // Navigation to /emdr, /emdr/, or /emdr/index.html: network-first bypassing HTTP cache, offline fallback
-  if (url.pathname === "/emdr" || url.pathname === "/emdr/" || url.pathname === "/emdr/index.html") {
+  // Bare /emdr (no trailing slash): redirect cleanly to /emdr/ (works online and offline,
+  // avoiding the Service Worker spec error from returning a redirected:true response to a navigation).
+  if (url.pathname === "/emdr") {
+    event.respondWith(Response.redirect(new URL("/emdr/" + url.search, self.location.origin).href, 302));
+    return;
+  }
+
+  // Navigation to /emdr/ or /emdr/index.html: network-first bypassing HTTP cache, offline fallback
+  if (url.pathname === "/emdr/" || url.pathname === "/emdr/index.html") {
     event.respondWith(
-      fetch(new Request(req.url, { cache: "no-cache", redirect: "follow" }))
+      fetch(new Request("/emdr/index.html", { cache: "no-cache" }))
         .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
+          const clean = cleanResponse(res);
+          if (clean && clean.ok) {
+            const copy = clean.clone();
             caches.open(CACHE).then((c) => {
               c.put("/emdr/", copy.clone());
               c.put("/emdr/index.html", copy);
             });
           }
-          return res;
+          return clean;
         })
         .catch(async () => {
           const cache = await caches.open(CACHE);
@@ -89,7 +106,7 @@ self.addEventListener("fetch", (event) => {
         const cached = await cache.match(req, { ignoreSearch: true });
         const network = fetch(new Request(req.url, { cache: "no-cache" }))
           .then((res) => {
-            if (res && res.ok) cache.put(req, res.clone());
+            if (res && res.ok) cache.put(req, cleanResponse(res.clone()));
             return res;
           })
           .catch(() => cached);

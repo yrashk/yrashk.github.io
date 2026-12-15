@@ -456,8 +456,9 @@ if (existsSync(join(TEMPLATES, "emdr.html"))) {
   write("emdr/index.html", emdrHtml);
   if (existsSync(join(TEMPLATES, "emdr.webmanifest"))) write("emdr/manifest.webmanifest", tpl("emdr.webmanifest"));
   if (existsSync(join(TEMPLATES, "emdr-sw.js"))) {
-    const cacheVersion = createHash("sha256").update(emdrHtml).digest("hex").slice(0, 10);
-    write("sw.js", render(tpl("emdr-sw.js"), { cacheVersion }));
+    const swTpl = tpl("emdr-sw.js");
+    const cacheVersion = createHash("sha256").update(emdrHtml).update(swTpl).digest("hex").slice(0, 10);
+    write("sw.js", render(swTpl, { cacheVersion }));
   }
 }
 write("404.html", render(tpl("404.html"), { siteTitle: SITE_TITLE }));
