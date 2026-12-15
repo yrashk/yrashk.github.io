@@ -996,14 +996,44 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
 
           <div class="card">
             <div class="card-title">
-              <span>Step 2 · Face, Iris &amp; Glasses Camera Calibration</span>
-              <span id="cam-cal-status" style="color:var(--bone-3)">Default FOV</span>
+              <span>Step 2 · Face, Iris &amp; Prop-Outline Camera Calibration</span>
+              <span id="cam-cal-status" style="color:var(--bone-3)">Default (11.7 mm iris)</span>
             </div>
-            <p style="margin:0;color:var(--bone-2);font-size:13px">On-device <strong>MediaPipe Face Landmarker</strong> tracks 478 facial landmarks and both irises (average human iris width <strong>11.7 mm</strong>) to measure viewing distance, blink rate, squint, head tilt, and glasses frame presence. For ±2 cm accuracy, enable the camera, sit at a known distance (e.g. <strong>40 cm</strong>), and click calibrate.</p>
+            <p style="margin:0;color:var(--bone-2);font-size:13px"><strong>Easiest way (no ruler!):</strong> Hold a credit card or coin flat beside your cheek (same distance as your eyes) and match it to the dashed outline on the live video feed. EyeLab measures your exact iris width for personalized distance accuracy.</p>
             <div class="btn-row">
-              <button id="cam-cal-30" class="btn sm" type="button">Calibrate at 30 cm (phone)</button>
-              <button id="cam-cal-40" class="btn sm" type="button">Calibrate at 40 cm</button>
-              <button id="cam-cal-50" class="btn sm" type="button">Calibrate at 50 cm</button>
+              <select id="prop-cam-sel" class="sel-sm" aria-label="Prop to match on camera">
+                <option value="card" selected>Credit / ID Card (85.6 × 54 mm)</option>
+                <option value="toonie">CAD Toonie (28.0 mm)</option>
+                <option value="loonie">CAD Loonie (26.5 mm)</option>
+                <option value="quarter">Quarter (24.0 mm)</option>
+              </select>
+              <button id="prop-cam-toggle" class="btn primary sm" type="button">📷 Match Prop on Live Video</button>
+            </div>
+
+            <!-- Large Live Video Feed with Dashed Prop Outline -->
+            <div id="prop-cam-stage" style="display:none;flex-direction:column;gap:10px">
+              <div style="position:relative;width:100%;max-width:520px;margin:0 auto;aspect-ratio:4/3;border-radius:8px;overflow:hidden;border:2px solid var(--signal);background:#07090b">
+                <canvas id="prop-cam-canvas" width="640" height="480" style="width:100%;height:100%;display:block;object-fit:cover"></canvas>
+                <div style="position:absolute;left:10px;right:10px;bottom:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none">
+                  <span id="prop-cam-badge" class="cam-badge">Hold prop beside your cheek &amp; match dashed outline</span>
+                  <span id="prop-cam-iris" class="cam-badge">Iris: —</span>
+                </div>
+              </div>
+              <div class="range-row" style="max-width:520px;margin:0 auto;width:100%">
+                <label for="prop-outline-slider"><span>Adjust dashed outline size (or move prop closer/farther)</span><span id="prop-outline-val">26%</span></label>
+                <input id="prop-outline-slider" type="range" min="10" max="48" step="1" value="26">
+              </div>
+              <div class="btn-row" style="justify-content:center">
+                <button id="prop-cam-lock" class="btn primary" type="button">✓ Prop Matches Outline — Calibrate!</button>
+                <button id="prop-cam-close" class="btn sm" type="button">Close Video Matcher</button>
+              </div>
+            </div>
+
+            <div class="btn-row" style="padding-top:6px;border-top:1px solid var(--line)">
+              <span class="ctx-label">Or known-distance cal:</span>
+              <button id="cam-cal-30" class="btn sm" type="button">30 cm (phone)</button>
+              <button id="cam-cal-40" class="btn sm" type="button">40 cm</button>
+              <button id="cam-cal-50" class="btn sm" type="button">50 cm</button>
               <button id="cam-cal-clear" class="btn sm" type="button">Reset Camera Cal</button>
             </div>
           </div>
@@ -1702,6 +1732,7 @@ const state = {
   screenCalibrated: false,
   camFocalPx: null,
   camCalWidth: null,
+  personalIrisMm: null,
   manualDistCm: isMobile ? 35 : 50,
   liveDistCm: null,
   camRunning: false,
@@ -1736,6 +1767,9 @@ function loadSaved() {
         state.camFocalPx = cal.camFocalPx;
         state.camCalWidth = cal.camCalWidth || 640;
       }
+      if (cal.personalIrisMm >= 9.5 && cal.personalIrisMm <= 13.5) {
+        state.personalIrisMm = cal.personalIrisMm;
+      }
     }
     const ctx = JSON.parse(localStorage.getItem(STORE_CTX) || 'null');
     if (ctx) {
@@ -1758,6 +1792,7 @@ function saveCal() {
       screenCalibrated: state.screenCalibrated,
       camFocalPx: state.camFocalPx,
       camCalWidth: state.camCalWidth,
+      personalIrisMm: state.personalIrisMm,
     }));
   } catch (e) {}
 }
@@ -2534,8 +2569,139 @@ $('#cam-cal-40').addEventListener('click', () => calibrateCameraAt(40));
 $('#cam-cal-50').addEventListener('click', () => calibrateCameraAt(50));
 $('#cam-cal-clear').addEventListener('click', () => {
   state.camFocalPx = null;
+  state.personalIrisMm = null;
   saveCal();
   updateTopBarStats();
+});
+
+// ── Live Video Prop-Outline Matcher (Credit Card / Coin beside face) ─────────
+const PROP_SPECS = {
+  card:    { label: 'Credit Card (85.6×54mm)', mm: 85.6, shape: 'rect', ratio: 53.98 / 85.6, defPct: 28 },
+  toonie:  { label: 'CAD Toonie (28.0mm)',     mm: 28.0, shape: 'circle', ratio: 1, defPct: 14 },
+  loonie:  { label: 'CAD Loonie (26.5mm)',     mm: 26.5, shape: 'circle', ratio: 1, defPct: 13 },
+  quarter: { label: 'Quarter (24.0mm)',        mm: 24.0, shape: 'circle', ratio: 1, defPct: 12 },
+};
+let propCamOpen = false;
+let propCamRaf = null;
+
+function drawPropCamFrame() {
+  if (!propCamOpen) { propCamRaf = null; return; }
+  const video = $('#cam-video');
+  const canvas = $('#prop-cam-canvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  if (video && video.readyState >= 2) {
+    // Draw mirrored live video feed
+    ctx.save();
+    ctx.translate(W, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(video, 0, 0, W, H);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = '#0c0e11';
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  const spec = PROP_SPECS[$('#prop-cam-sel').value] || PROP_SPECS.card;
+  const pct = Number($('#prop-outline-slider').value) || spec.defPct;
+  const propW = (pct / 100) * W;
+  const propH = propW * spec.ratio;
+
+  // Subtle face guide oval on left-center so prop sits cleanly beside cheek on right
+  ctx.save();
+  ctx.strokeStyle = state.facePresent ? 'rgba(143,185,150,0.65)' : 'rgba(255,255,255,0.28)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 6]);
+  ctx.beginPath();
+  ctx.ellipse(W * 0.36, H * 0.48, W * 0.17, H * 0.30, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Bright dashed prop outline on right side of cheek
+  const cx = W * 0.72, cy = H * 0.50;
+  ctx.strokeStyle = '#ff6a3d';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([10, 6]);
+  if (spec.shape === 'rect') {
+    const rx = cx - propW / 2, ry = cy - propH / 2;
+    ctx.strokeRect(rx, ry, propW, propH);
+    // Corner ticks
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(255,106,61,0.12)';
+    ctx.fillRect(rx, ry, propW, propH);
+  } else {
+    ctx.beginPath();
+    ctx.arc(cx, cy, propW / 2, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,106,61,0.12)';
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#fff';
+  ctx.font = '600 13px IBM Plex Mono, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(spec.label, cx, cy - propH / 2 - 10);
+  ctx.restore();
+
+  $('#prop-cam-iris').textContent = state.facePresent && state.irisPxSmoothed
+    ? `Face ✓ · Iris ${state.irisPxSmoothed.toFixed(1)}px`
+    : 'Center face in oval';
+  $('#prop-cam-badge').textContent = state.facePresent
+    ? 'Align real prop inside orange dashed outline & tap Calibrate!'
+    : 'Looking for face + eyes…';
+
+  propCamRaf = requestAnimationFrame(drawPropCamFrame);
+}
+
+$('#prop-cam-sel').addEventListener('change', () => {
+  const spec = PROP_SPECS[$('#prop-cam-sel').value] || PROP_SPECS.card;
+  $('#prop-outline-slider').value = spec.defPct;
+  $('#prop-outline-val').textContent = spec.defPct + '%';
+});
+$('#prop-outline-slider').addEventListener('input', (e) => {
+  $('#prop-outline-val').textContent = e.target.value + '%';
+});
+
+async function openPropCam() {
+  if (!state.camRunning) await startCamera();
+  propCamOpen = true;
+  $('#prop-cam-stage').style.display = 'flex';
+  $('#prop-cam-toggle').textContent = 'Hide Prop Matcher';
+  if (!propCamRaf) propCamRaf = requestAnimationFrame(drawPropCamFrame);
+  speak('Hold your card or coin flat beside your cheek and match it to the orange dashed outline, then tap Calibrate.', { priority: true });
+}
+function closePropCam() {
+  propCamOpen = false;
+  if (propCamRaf) { cancelAnimationFrame(propCamRaf); propCamRaf = null; }
+  $('#prop-cam-stage').style.display = 'none';
+  $('#prop-cam-toggle').textContent = '📷 Match Prop on Live Video';
+}
+$('#prop-cam-toggle').addEventListener('click', () => propCamOpen ? closePropCam() : openPropCam());
+$('#prop-cam-close').addEventListener('click', closePropCam);
+
+$('#prop-cam-lock').addEventListener('click', () => {
+  if (!state.camRunning || !state.facePresent || !state.irisPxSmoothed) {
+    alert('Make sure your face is visible in the green oval first.');
+    return;
+  }
+  const video = $('#cam-video');
+  const vw = video.videoWidth || 640;
+  const spec = PROP_SPECS[$('#prop-cam-sel').value] || PROP_SPECS.card;
+  const pct = Number($('#prop-outline-slider').value) || spec.defPct;
+  const propPxInVideo = (pct / 100) * vw;
+  const mag = spectacleMinificationFactor();
+  // Both prop and iris lie in the same plane beside the cheek:
+  // personalIrisMm / (irisPx / mag) = propMm / propPxInVideo
+  const estIrisMm = spec.mm * ((state.irisPxSmoothed / mag) / propPxInVideo);
+  const clampedIris = Math.max(9.5, Math.min(13.5, estIrisMm));
+  state.personalIrisMm = Number(clampedIris.toFixed(2));
+  saveCal();
+  updateTopBarStats();
+  $('#cam-cal-status').textContent = `Prop-calibrated (${state.personalIrisMm} mm iris)`;
+  $('#prop-cam-lock').textContent = `Calibrated (${state.personalIrisMm} mm iris) ✓`;
+  speak(`Calibrated! Your personal iris width is ${state.personalIrisMm.toFixed(1)} millimeters. Distance tracking is now tuned to you.`, { priority: true });
+  setTimeout(() => { $('#prop-cam-lock').textContent = '✓ Prop Matches Outline — Calibrate!'; }, 2200);
 });
 
 function dist2D(a, b, w, h) {
@@ -2590,7 +2756,8 @@ function loopCamera() {
           : w * (isMobile ? 0.78 : 0.86);
         // Apply optical spectacle minification compensation when wearing glasses
         const mag = spectacleMinificationFactor();
-        const distCm = (fPx * IRIS_MM * mag) / (state.irisPxSmoothed * 10);
+        const irisMm = state.personalIrisMm || IRIS_MM;
+        const distCm = (fPx * irisMm * mag) / (state.irisPxSmoothed * 10);
         const clamped = Math.max(12, Math.min(140, distCm));
         state.distSmoothed = state.distSmoothed ? state.distSmoothed * 0.84 + clamped * 0.16 : clamped;
         state.liveDistCm = state.distSmoothed;
