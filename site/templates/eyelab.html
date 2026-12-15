@@ -459,11 +459,9 @@ details.guide-box[open] summary::after{content:"−"}
 :root[data-large="true"] .ctx-bar{font-size:14px}
 :root[data-large="true"] .seg button{font-size:13px; padding:7px 11px}
 
-/* ── Distance-Locked Linear UI Scaling (continuous full-page zoom; counter-zooms physically calibrated targets) ── */
+/* ── Distance-Locked Linear UI Scaling (scales #stage cleanly; keeps nav/controls steady & counter-zooms calibrated targets) ── */
 :root{--dist-scale:1}
-:root[data-autoscale="true"] #stage,
-:root[data-autoscale="true"] .nav-rail,
-:root[data-autoscale="true"] .ctx-bar{
+:root[data-autoscale="true"] #stage{
   zoom:var(--dist-scale);
 }
 :root[data-autoscale="true"] #acuity-display,
@@ -1816,7 +1814,7 @@ function computeNearAccommodativeDemand(distCm, F, isGlasses) {
 }
 
 function activeDistCm() {
-  return (state.camRunning && state.facePresent && state.liveDistCm) ? state.liveDistCm : state.manualDistCm;
+  return (state.camRunning && state.liveDistCm) ? state.liveDistCm : state.manualDistCm;
 }
 
 function currentBlinkRate() {
@@ -1970,7 +1968,6 @@ function updateTopBarStats() {
   }
   if ($('#est-arena-right')) $('#est-arena-right').textContent = `Live dist: ${Math.round(d)} cm · ${typeof est !== 'undefined' ? est.ptSize : 10}pt`;
   if (typeof updateEstDistanceCoach === 'function') updateEstDistanceCoach(d);
-  if (typeof applyDistanceScale === 'function') applyDistanceScale(d);
 }
 
 // ── Expert System & Hypothesis Engine ────────────────────────────────────────
@@ -2568,13 +2565,26 @@ function loopCamera() {
     if (lm && lm.length >= 478) {
       state.facePresent = true;
 
+      // Check blink first so eyelids covering the iris never spike the distance estimate
+      let preBlink = 0;
+      if (bs) {
+        for (const c of bs) {
+          if (c.categoryName === 'eyeBlinkLeft' || c.categoryName === 'eyeBlinkRight') preBlink += c.score * 0.5;
+        }
+      }
+
       // Left iris horizontal diameter (469 <-> 471), Right iris (474 <-> 476)
       const leftIrisPx = dist2D(lm[469], lm[471], w, h);
       const rightIrisPx = dist2D(lm[474], lm[476], w, h);
       const irisPx = (leftIrisPx + rightIrisPx) / 2;
 
-      if (irisPx > 2) {
-        state.irisPxSmoothed = state.irisPxSmoothed ? state.irisPxSmoothed * 0.78 + irisPx * 0.22 : irisPx;
+      if (irisPx > 2 && preBlink < 0.35) {
+        state.irisWin = state.irisWin || [];
+        state.irisWin.push(irisPx);
+        if (state.irisWin.length > 7) state.irisWin.shift();
+        const sorted = state.irisWin.slice().sort((a, b) => a - b);
+        const medIris = sorted[Math.floor(sorted.length / 2)];
+        state.irisPxSmoothed = state.irisPxSmoothed ? state.irisPxSmoothed * 0.82 + medIris * 0.18 : medIris;
         const fPx = state.camFocalPx
           ? state.camFocalPx * (w / (state.camCalWidth || w))
           : w * (isMobile ? 0.78 : 0.86);
@@ -2582,7 +2592,7 @@ function loopCamera() {
         const mag = spectacleMinificationFactor();
         const distCm = (fPx * IRIS_MM * mag) / (state.irisPxSmoothed * 10);
         const clamped = Math.max(12, Math.min(140, distCm));
-        state.distSmoothed = state.distSmoothed ? state.distSmoothed * 0.8 + clamped * 0.2 : clamped;
+        state.distSmoothed = state.distSmoothed ? state.distSmoothed * 0.84 + clamped * 0.16 : clamped;
         state.liveDistCm = state.distSmoothed;
       }
 
@@ -4162,18 +4172,25 @@ function updateScaleBarReadout() {
   el.textContent = `Live: ${smoothedScale.toFixed(2)}× @ ${d} cm · Basis: ${userScaleGain.toFixed(2)}× @ ${SCALE_REF_CM} cm` + (scaleHandOn ? ' · Hand: ☝️+ ✌️− 👍Lock' : '');
 }
 
-function applyDistanceScale(dCm) {
+let lastAppliedScale = 1.0;
+let lastScaleApplyAt = 0;
+
+function applyDistanceScale(dCm, force = false) {
   if (!autoScaleOn) return;
+  const now = performance.now();
   const target = Math.max(0.85, Math.min(3.2, userScaleGain * (dCm / SCALE_REF_CM)));
-  smoothedScale += (target - smoothedScale) * 0.16;
-  document.documentElement.style.setProperty('--dist-scale', smoothedScale.toFixed(4));
-  $('#autoscale-btn').textContent = `scale: ${smoothedScale.toFixed(2)}×`;
+  smoothedScale += (target - smoothedScale) * (force ? 1 : 0.12);
+  if (!force && (now - lastScaleApplyAt < 110 || Math.abs(smoothedScale - lastAppliedScale) < 0.035)) return;
+  lastScaleApplyAt = now;
+  lastAppliedScale = Math.round(smoothedScale * 50) / 50; // smooth 0.02 steps
+  document.documentElement.style.setProperty('--dist-scale', lastAppliedScale.toFixed(2));
+  $('#autoscale-btn').textContent = `scale: ${lastAppliedScale.toFixed(2)}×`;
   updateScaleBarReadout();
 }
 
 function tickAutoScale() {
   if (!autoScaleOn) { autoScaleRaf = null; return; }
-  applyDistanceScale(activeDistCm());
+  applyDistanceScale(activeDistCm(), false);
   autoScaleRaf = requestAnimationFrame(tickAutoScale);
 }
 
@@ -4197,7 +4214,7 @@ function lockReadableBasis(source) {
 function adjustScaleGain(delta) {
   userScaleGain = Math.max(0.7, Math.min(2.6, userScaleGain + delta));
   saveScaleGain();
-  updateScaleBarReadout();
+  applyDistanceScale(activeDistCm(), true);
 }
 
 function pollScaleHandGestures() {
