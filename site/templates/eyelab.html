@@ -1832,19 +1832,32 @@ $('#theme-btn').addEventListener('click', () => {
 });
 
 // ── Navigation ───────────────────────────────────────────────────────────────
-function switchTab(tab) {
+function switchTab(tab, updateHash = true) {
+  if (!$('#pane-' + tab)) return;
   state.tab = tab;
   $$('.pane').forEach((p) => p.classList.toggle('active', p.id === 'pane-' + tab));
   $$('#desktop-nav .nav-btn, #mobile-tabs button').forEach((b) => {
-    b.classList.toggle('active', b.dataset.tab === tab);
+    const on = b.dataset.tab === tab;
+    b.classList.toggle('active', on);
+    if (on && b.parentElement && b.parentElement.id === 'mobile-tabs') {
+      b.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
   });
+  if (updateHash && location.hash !== '#' + tab) {
+    try { history.replaceState(null, '', '#' + tab); } catch (e) { location.hash = tab; }
+  }
   if (tab === 'amsler') drawAmsler();
   if (tab === 'history') renderHistory();
   if (tab === 'focus') updateNpaTargetSizes();
   if (tab === 'expert') renderExpertSystem();
+  if (tab === 'estimator') { syncEstEyeBanner(); syncEstActionButtons(); renderEstimatorDemo(); }
 }
 $$('#desktop-nav .nav-btn, #mobile-tabs button').forEach((b) => {
   b.addEventListener('click', () => switchTab(b.dataset.tab));
+});
+window.addEventListener('hashchange', () => {
+  const h = location.hash.replace(/^#/, '');
+  if (h && $('#pane-' + h) && h !== state.tab) switchTab(h, false);
 });
 
 // ── Session Context Controls ─────────────────────────────────────────────────
@@ -4625,6 +4638,9 @@ updateTopBarStats();
 updateNpaTargetSizes();
 updateHistCount();
 renderExpertSystem();
+const initHash = location.hash.replace(/^#/, '');
+if (initHash && $('#pane-' + initHash)) switchTab(initHash, false);
+else switchTab(state.tab, true);
 
 // ── Automatic Offline Service Worker (shared /sw.js with /emdr/) ─────────────
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
