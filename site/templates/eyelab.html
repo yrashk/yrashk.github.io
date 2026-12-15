@@ -613,6 +613,7 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
     <!-- Mobile horizontal tabs -->
     <nav class="mobile-tabs" id="mobile-tabs" aria-label="Vision tests">
       <button type="button" data-tab="expert" class="active">Expert AI</button>
+      <button type="button" data-tab="estimator">Vision Exam</button>
       <button type="button" data-tab="calibrate">Setup</button>
       <button type="button" data-tab="acuity">Acuity</button>
       <button type="button" data-tab="focus">Near Focus</button>
@@ -630,6 +631,7 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
       <aside class="nav-rail" id="desktop-nav" aria-label="Vision tests">
         <div class="nav-sec">Expert System</div>
         <button type="button" class="nav-btn active" data-tab="expert"><span>Expert Triage &amp; AI</span><span class="tag">Start</span></button>
+        <button type="button" class="nav-btn" data-tab="estimator"><span>Hands-Free Vision Exam</span><span class="tag">Voice/Hand</span></button>
         <button type="button" class="nav-btn" data-tab="calibrate"><span>Screen &amp; Cam Setup</span><span class="tag">Cal</span></button>
 
         <div class="nav-sec">Test Battery</div>
@@ -713,6 +715,93 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
               <span id="hyp-count-label" style="color:var(--bone-3)">Updates after each test</span>
             </div>
             <div id="hypotheses-list" style="display:flex;flex-direction:column;gap:8px"></div>
+          </div>
+        </div>
+
+        <!-- 0B. HANDS-FREE VOICE + HAND-GESTURE VISION ESTIMATOR -->
+        <div class="pane" id="pane-estimator">
+          <div>
+            <h1 class="h1-stage">Hands-Free Multi-Condition Vision Exam</h1>
+            <p class="lede">Estimate your vision for <strong>each eye separately</strong> using real-world text, code, street-scene, and optical demos — controlled by <strong>voice commands</strong>, <strong>hand gestures</strong>, or buttons. Voice coaches you when to palm-cover each eye and estimates myopia, near add/over-minus, astigmatism, contrast, glare/ghosting, and L–R balance.</p>
+          </div>
+
+          <details class="guide-box" open>
+            <summary>How Hands-Free Control Works (Voice + Hand Gestures + Distance)</summary>
+            <div class="guide-grid">
+              <div class="guide-col"><strong>Voice Commands (Mic)</strong>Tap <em>Enable Voice Mic</em> and say: <strong>"clear"</strong> (sharp), <strong>"blurry"</strong> / <strong>"mark"</strong> (record blur point), <strong>"bigger"</strong>, <strong>"smaller"</strong>, <strong>"rotate"</strong>, or <strong>"next"</strong>.</div>
+              <div class="guide-col"><strong>Hand Gestures (AI Cam)</strong>Tap <em>Enable Hand Gestures</em> and show: <strong>👍 Thumbs Up</strong> (Clear / Confirm), <strong>🖐️ Open Palm</strong> (Blurry / Mark), <strong>☝️ 1 Finger</strong> (Bigger), <strong>✌️ 2 Fingers</strong> (Smaller).</div>
+              <div class="guide-col"><strong>Distance → Diopters</strong>With <em>Bare eyes</em>, slowly back away until crisp text just blurs — that Far Point estimates your myopia (<code>−100 / cm</code>). With <em>Contacts/Glasses</em>, moving closer estimates near focusing reserve &amp; over-minus/presbyopia.</div>
+            </div>
+          </details>
+
+          <!-- Hands-Free Input Controls + Guided Per-Eye Exam Bar -->
+          <div class="card">
+            <div class="card-title">
+              <span>1 · Guided Per-Eye Exam &amp; Hands-Free Controls</span>
+              <span id="est-eye-status" style="color:var(--signal-2)">Ready</span>
+            </div>
+            <div class="btn-row">
+              <button id="est-guided-btn" class="btn primary" type="button" data-speak="Start voice-guided exam that tells you when to palm cover each eye">Start Voice-Guided Both-Eyes Exam</button>
+              <button id="est-mic-btn" class="btn sage" type="button" data-speak="Enable microphone to control tests by speaking clear, blurry, bigger, smaller, or next">🎤 Enable Voice Mic</button>
+              <button id="est-hand-btn" class="btn ice" type="button" data-speak="Enable on-device hand gesture recognition using your webcam">🖐️ Enable Hand Gestures</button>
+            </div>
+            <div id="est-io-bar" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;font:500 12px/1.3 var(--mono);color:var(--bone-2)">
+              <span id="est-mic-status">Mic: off</span>
+              <span aria-hidden="true">·</span>
+              <span id="est-hand-status">Hand AI: off</span>
+              <span aria-hidden="true">·</span>
+              <span id="est-step-cue" style="color:var(--bone)">Pick a demo below or start the guided exam.</span>
+            </div>
+          </div>
+
+          <!-- Interactive Real-World Visual Demos -->
+          <div class="card">
+            <div class="card-title">
+              <span>2 · Interactive Visual Demo (Adjust Size, Blur &amp; Distance)</span>
+              <span id="est-demo-readout" style="color:var(--ice)">10pt · 0.0px blur</span>
+            </div>
+            <div class="btn-row">
+              <div class="seg" id="seg-est-demo">
+                <button type="button" data-edemo="reading" class="active">Text &amp; Code</button>
+                <button type="button" data-edemo="scene">Street &amp; Photo Scene</button>
+                <button type="button" data-edemo="astig">Astigmatism Grating</button>
+                <button type="button" data-edemo="halo">Night Glare / Ghosting</button>
+              </div>
+              <div class="seg" id="seg-est-eye">
+                <button type="button" data-eeye="OS" class="active">Left Eye (Palm Right)</button>
+                <button type="button" data-eeye="OD">Right Eye (Palm Left)</button>
+                <button type="button" data-eeye="OU">Both Eyes</button>
+              </div>
+            </div>
+
+            <div class="test-arena" id="est-arena" style="min-height:250px">
+              <div class="arena-meta">
+                <span id="est-arena-left">Left Eye (cover Right with palm)</span>
+                <span id="est-arena-right">Live dist: —</span>
+              </div>
+              <div id="est-stage-content" style="width:100%;max-width:540px;display:flex;flex-direction:column;align-items:center;justify-content:center"></div>
+              <div id="est-live-coach" class="live-coach">Say "clear", "blurry", "bigger", "smaller" — or show 👍 / 🖐️ / ☝️ / ✌️</div>
+            </div>
+
+            <div class="btn-row" style="justify-content:center">
+              <button id="est-smaller-btn" class="btn sm" type="button">✌️ Smaller (-)</button>
+              <button id="est-bigger-btn" class="btn sm" type="button">☝️ Bigger (+)</button>
+              <button id="est-rotate-btn" class="btn sm" type="button">↻ Rotate Axis</button>
+              <button id="est-clear-btn" class="btn sage" type="button">👍 Mark Sharp / Clear</button>
+              <button id="est-blur-btn" class="btn primary" type="button">🖐️ Mark Blur Point (at live dist)</button>
+              <button id="est-next-btn" class="btn ice sm" type="button">Next Step →</button>
+            </div>
+          </div>
+
+          <!-- Multi-Condition Vision Estimate Output -->
+          <div class="card">
+            <div class="card-title">
+              <span>3 · Multi-Condition Vision Profile Estimate</span>
+              <button id="est-save-profile" class="btn sm primary" type="button">Save Profile to History</button>
+            </div>
+            <div id="est-profile-out" style="display:flex;flex-direction:column;gap:8px;font-size:13.5px;color:var(--bone-2)">
+              Record at least one Blur Point or Sharp Limit for Left and/or Right eye above to generate your multi-condition estimate (Myopia Sphere / Near Add, Astigmatism Axis, Accommodative Reserve, Glare/Ghosting, and L–R Balance).
+            </div>
           </div>
         </div>
 
@@ -1770,6 +1859,7 @@ function updateTopBarStats() {
         ? `At ${Math.round(d)} cm — watch the 6pt letters closely; tap Mark Blur Point (Space) the instant they soften.`
         : `Very close (${Math.round(d)} cm)! Tap Mark Blur Point if text blurs, or great focusing range if still crisp.`;
   }
+  if ($('#est-arena-right')) $('#est-arena-right').textContent = `Live dist: ${Math.round(d)} cm · ${typeof est !== 'undefined' ? est.ptSize : 10}pt`;
 }
 
 // ── Expert System & Hypothesis Engine ────────────────────────────────────────
@@ -3616,6 +3706,7 @@ $('#tear-btn').addEventListener('click', () => {
 // Speak concise tab orientation when switching tabs
 const TAB_SPOKEN = {
   expert: 'Expert Triage. Pick what you are experiencing for a guided checklist and ranked findings.',
+  estimator: 'Hands-Free Vision Exam. Use voice commands or hand gestures while EyeLab guides you to palm cover each eye and estimates your vision.',
   calibrate: 'Screen and Camera Setup. Pick your screen size preset so test letters match real millimeters.',
   acuity: 'Near Acuity test. Press Start and tap the direction each E opens.',
   focus: 'Near Focus test. Slowly move closer until the small text blurs, then tap Mark Blur Point.',
@@ -3756,6 +3847,371 @@ $('#welcome-dismiss').addEventListener('click', () => {
   $('#welcome-card').style.display = 'none';
   try { localStorage.setItem('yr-vision-welcome-hide', '1'); } catch (e) {}
 });
+
+// ── 11. HANDS-FREE VOICE + HAND-GESTURE VISION ESTIMATOR ────────────────────
+const est = {
+  demo: 'reading',
+  eye: 'OS',
+  ptSize: 10,
+  angleDeg: 0,
+  guided: false,
+  stepIdx: 0,
+  micActive: false,
+  handActive: false,
+  lastGestureAt: 0,
+  data: {
+    OS: { blurCm: null, sharpPt: null, astigBlurAxis: null, astigClear: false },
+    OD: { blurCm: null, sharpPt: null, astigBlurAxis: null, astigClear: false },
+    OU: { glare: null, blurCm: null, sharpPt: null },
+  },
+};
+
+const GUIDED_STEPS = [
+  { eye: 'OS', demo: 'reading', cue: 'Step 1/5 (Left Eye): Gently cover your RIGHT eye with your palm. Move to the distance where the small text just blurs, then say "blurry" or show an open palm.', voice: 'Step 1. Gently cover your right eye with your palm so only your left eye is open. Move until the small text just starts to blur, then say blurry or show an open palm.' },
+  { eye: 'OS', demo: 'astig', cue: 'Step 2/5 (Left Eye Astigmatism): Keep RIGHT eye palmed. Say "rotate" to turn the lines, "blurry" if an angle looks fuzzier, or "clear" if all angles look equal.', voice: 'Step 2. Keep your right eye covered. Look at the grating lines. Say rotate to turn them, blurry if one angle looks fuzzier, or clear if all angles look equally sharp.' },
+  { eye: 'OD', demo: 'reading', cue: 'Step 3/5 (Right Eye): Switch hands! Gently cover your LEFT eye with your palm. Move until the small text just blurs, then say "blurry" or show an open palm.', voice: 'Step 3. Switch hands. Gently cover your left eye with your palm so only your right eye is open. Move until the small text just blurs, then say blurry or show an open palm.' },
+  { eye: 'OD', demo: 'astig', cue: 'Step 4/5 (Right Eye Astigmatism): Keep LEFT eye palmed. Say "rotate", "blurry" at a fuzzier angle, or "clear" if all angles match.', voice: 'Step 4. Keep your left eye covered. Check the grating lines. Say rotate, blurry if an angle looks softer, or clear if all angles match.' },
+  { eye: 'OU', demo: 'halo', cue: 'Step 5/5 (Both Eyes Night Glare & Ghosting): Lower your hand. Look at the bright text and headlights — say "clear" if crisp, or "blurry" if you see halos or ghosting.', voice: 'Step 5. Lower your hand and use both eyes. Look at the white text and bright lights on dark. Say clear if crisp and single, or blurry if you see halos or ghosting.' },
+];
+
+function renderEstimatorDemo() {
+  const stage = $('#est-stage-content');
+  const arena = $('#est-arena');
+  const pxPerPt = 0.3528 * state.pxPerMm;
+  const fontPx = Math.max(7, est.ptSize * pxPerPt);
+  const d = Math.round(activeDistCm());
+  const eyeTxt = est.eye === 'OS' ? 'Left Eye (cover Right with palm)' : est.eye === 'OD' ? 'Right Eye (cover Left with palm)' : 'Both Eyes Open';
+
+  $('#est-arena-left').textContent = eyeTxt;
+  $('#est-arena-right').textContent = `Live dist: ${d} cm · ${est.ptSize}pt`;
+  $('#est-demo-readout').textContent = `${est.ptSize}pt · axis ${est.angleDeg}° · ${d} cm`;
+  arena.classList.toggle('dark-surface', est.demo === 'halo');
+
+  if (est.demo === 'reading') {
+    stage.innerHTML = `
+      <div style="text-align:left;width:100%;display:flex;flex-direction:column;gap:8px;color:#101214">
+        <div style="font-family:var(--serif);font-size:${(fontPx * 1.35).toFixed(1)}px;line-height:1.25">Real-World Reading &amp; Focus Sample (${est.ptSize}pt)</div>
+        <div style="font-family:var(--sans);font-size:${fontPx.toFixed(1)}px;line-height:1.45">The quick brown fox checks whether fine letters lock cleanly without shimmer, ghosting, or strain.</div>
+        <div style="font-family:var(--mono);font-size:${Math.max(7, fontPx * 0.88).toFixed(1)}px;background:rgba(16,18,20,.06);padding:6px 8px;border-radius:5px">const diopters = -(100 / farPointCm); // 0123456789 O0 Il1</div>
+      </div>`;
+  } else if (est.demo === 'scene') {
+    const scale = Math.max(0.55, Math.min(1.6, est.ptSize / 10));
+    stage.innerHTML = `
+      <svg viewBox="0 0 420 155" width="420" height="155" style="max-width:100%;height:auto">
+        <rect width="420" height="155" rx="8" fill="#dce7f2"/>
+        <rect y="102" width="420" height="53" fill="#4f5862"/>
+        <line x1="0" y1="128" x2="420" y2="128" stroke="#e9c46a" stroke-width="3" stroke-dasharray="16 12"/>
+        <!-- Street Sign -->
+        <rect x="28" y="34" width="136" height="44" rx="5" fill="#1b6b3a" stroke="#fff" stroke-width="2.5"/>
+        <text x="96" y="54" text-anchor="middle" fill="#fff" font-family="Instrument Sans,sans-serif" font-weight="600" font-size="${(12 * scale).toFixed(1)}">EXIT 42 · NORTH</text>
+        <text x="96" y="70" text-anchor="middle" fill="#e6f4ea" font-family="IBM Plex Mono,monospace" font-size="${(8.5 * scale).toFixed(1)}">250m · FINE DETAIL</text>
+        <rect x="92" y="78" width="8" height="30" fill="#7c8791"/>
+        <!-- Clock Tower & Fine Lines -->
+        <rect x="210" y="22" width="66" height="82" fill="#e9e4d9" stroke="#30373f" stroke-width="1.5"/>
+        <circle cx="243" cy="52" r="18" fill="#fff" stroke="#101214" stroke-width="2"/>
+        <line x1="243" y1="52" x2="243" y2="39" stroke="#101214" stroke-width="2"/>
+        <line x1="243" y1="52" x2="253" y2="55" stroke="#d9481f" stroke-width="1.8"/>
+        <!-- Architectural High-Freq Grating -->
+        <g stroke="#1f2429" stroke-width="1.2">
+          ${Array.from({ length: 12 }, (_, i) => `<line x1="${305 + i * 7}" y1="30" x2="${305 + i * 7}" y2="96"/>`).join('')}
+        </g>
+        <text x="345" y="118" text-anchor="middle" fill="#e9e4d9" font-family="IBM Plex Mono,monospace" font-size="9">FINE BARS</text>
+      </svg>`;
+  } else if (est.demo === 'astig') {
+    const gap = Math.max(4, Math.round(est.ptSize * 0.7));
+    stage.innerHTML = `
+      <svg viewBox="0 0 220 180" width="220" height="180" style="max-width:100%;height:auto">
+        <g transform="rotate(${est.angleDeg} 110 90)">
+          ${Array.from({ length: 21 }, (_, i) => {
+            const x = 110 + (i - 10) * gap;
+            return `<line x1="${x}" y1="15" x2="${x}" y2="165" stroke="#101214" stroke-width="${Math.max(1.5, gap * 0.42).toFixed(1)}"/>`;
+          }).join('')}
+        </g>
+        <circle cx="110" cy="90" r="4.5" fill="#d9481f"/>
+        <text x="110" y="176" text-anchor="middle" fill="#555" font-family="IBM Plex Mono,monospace" font-size="11">Axis ${est.angleDeg}° (say "rotate" to turn)</text>
+      </svg>`;
+  } else {
+    stage.innerHTML = `
+      <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;padding:8px">
+        <div style="display:flex;gap:48px;align-items:center">
+          <div style="width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 0 18px 4px rgba(255,255,255,.85)"></div>
+          <div style="width:16px;height:16px;border-radius:50%;background:#ffe6a7;box-shadow:0 0 18px 4px rgba(255,230,167,.85)"></div>
+        </div>
+        <div style="font-family:var(--sans);font-weight:600;font-size:${(fontPx * 1.25).toFixed(1)}px;color:#fff;letter-spacing:.03em">High-Contrast Night Text · 0123456789</div>
+        <div style="font-family:var(--mono);font-size:${Math.max(8, fontPx * 0.9).toFixed(1)}px;color:#d6d2c9">Check for halos, starbursts, or vertical/horizontal ghost copies</div>
+      </div>`;
+  }
+}
+
+function setEstDemo(d) {
+  est.demo = d;
+  $$('#seg-est-demo button').forEach((b) => b.classList.toggle('active', b.dataset.edemo === d));
+  renderEstimatorDemo();
+}
+function setEstEye(e) {
+  est.eye = e;
+  state.eye = e;
+  saveCtx(); syncCtxUI();
+  $$('#seg-est-eye button').forEach((b) => b.classList.toggle('active', b.dataset.eeye === e));
+  renderEstimatorDemo();
+}
+
+$$('#seg-est-demo button').forEach((b) => b.addEventListener('click', () => setEstDemo(b.dataset.edemo)));
+$$('#seg-est-eye button').forEach((b) => b.addEventListener('click', () => setEstEye(b.dataset.eeye)));
+
+function handleEstAction(action, source) {
+  const d = Math.round(activeDistCm() * 10) / 10;
+  const bucket = est.data[est.eye];
+  if (action === 'bigger') {
+    est.ptSize = Math.min(24, est.ptSize + 2);
+    renderEstimatorDemo();
+    $('#est-live-coach').textContent = `Bigger (${est.ptSize}pt) via ${source}`;
+  } else if (action === 'smaller') {
+    est.ptSize = Math.max(5, est.ptSize - 1);
+    renderEstimatorDemo();
+    $('#est-live-coach').textContent = `Smaller (${est.ptSize}pt) via ${source}`;
+  } else if (action === 'rotate') {
+    est.angleDeg = (est.angleDeg + 30) % 180;
+    renderEstimatorDemo();
+    $('#est-live-coach').textContent = `Rotated to ${est.angleDeg}° via ${source}`;
+  } else if (action === 'clear') {
+    if (est.demo === 'astig') bucket.astigClear = true;
+    else if (est.demo === 'halo') est.data.OU.glare = 'clear';
+    else bucket.sharpPt = est.ptSize;
+    $('#est-live-coach').textContent = `Marked Sharp/Clear (${est.eye}) via ${source}`;
+    speak('Marked clear.', { priority: true });
+    renderEstimatorProfile();
+    if (est.guided) advanceGuidedExam();
+  } else if (action === 'blurry') {
+    if (est.demo === 'astig') bucket.astigBlurAxis = est.angleDeg;
+    else if (est.demo === 'halo') est.data.OU.glare = 'halos_or_ghosting';
+    else bucket.blurCm = d;
+    $('#est-live-coach').textContent = `Marked Blur Point (${est.eye} @ ${d} cm) via ${source}`;
+    speak(`Blur point recorded at ${Math.round(d)} centimeters.`, { priority: true });
+    renderEstimatorProfile();
+    if (est.guided) advanceGuidedExam();
+  } else if (action === 'next') {
+    if (est.guided) advanceGuidedExam();
+    else {
+      const order = ['reading', 'scene', 'astig', 'halo'];
+      setEstDemo(order[(order.indexOf(est.demo) + 1) % order.length]);
+    }
+  }
+}
+
+$('#est-bigger-btn').addEventListener('click', () => handleEstAction('bigger', 'button'));
+$('#est-smaller-btn').addEventListener('click', () => handleEstAction('smaller', 'button'));
+$('#est-rotate-btn').addEventListener('click', () => handleEstAction('rotate', 'button'));
+$('#est-clear-btn').addEventListener('click', () => handleEstAction('clear', 'button'));
+$('#est-blur-btn').addEventListener('click', () => handleEstAction('blurry', 'button'));
+$('#est-next-btn').addEventListener('click', () => handleEstAction('next', 'button'));
+
+function runGuidedStep() {
+  const s = GUIDED_STEPS[est.stepIdx];
+  if (!s) {
+    est.guided = false;
+    $('#est-guided-btn').textContent = 'Restart Voice-Guided Both-Eyes Exam';
+    $('#est-eye-status').textContent = 'Exam complete ✓';
+    $('#est-step-cue').textContent = 'Exam complete! Review your Multi-Condition Vision Profile below.';
+    speak('Both-eyes exam complete. Review your multi-condition vision estimate below, or tap Read to hear it.', { priority: true });
+    renderEstimatorProfile();
+    return;
+  }
+  setEstEye(s.eye);
+  setEstDemo(s.demo);
+  $('#est-eye-status').textContent = `Step ${est.stepIdx + 1}/5 · ${s.eye}`;
+  $('#est-step-cue').textContent = s.cue;
+  speak(s.voice, { priority: true });
+}
+
+function advanceGuidedExam() {
+  est.stepIdx++;
+  setTimeout(runGuidedStep, 650);
+}
+
+$('#est-guided-btn').addEventListener('click', () => {
+  est.guided = true;
+  est.stepIdx = 0;
+  $('#est-guided-btn').textContent = 'Restart Guided Exam';
+  runGuidedStep();
+});
+
+function estimateDiopterLine(label, eyeData) {
+  const parts = [];
+  if (eyeData.blurCm) {
+    const D = 100 / Math.max(8, eyeData.blurCm);
+    const qD = (Math.round(D * 4) / 4).toFixed(2); // nearest 0.25 D
+    if (state.wear === 'bare') {
+      parts.push(`Est. Myopia Sphere: <strong>~−${qD} D</strong> (bare-eye far point ${eyeData.blurCm} cm)`);
+    } else {
+      const addEst = Math.max(0, 2.5 - D * 0.5);
+      parts.push(`Near Focus Limit: <strong>${eyeData.blurCm} cm (${qD} D)</strong>` + (addEst >= 0.5 ? ` · possible over-minus or +${(Math.round(addEst * 4) / 4).toFixed(2)} D near add` : ' · healthy reserve'));
+    }
+  }
+  if (eyeData.sharpPt) parts.push(`Comfortable text: <strong>${eyeData.sharpPt}pt</strong>`);
+  if (eyeData.astigBlurAxis !== null) parts.push(`Astigmatism signal near <strong>${eyeData.astigBlurAxis}°</strong>`);
+  else if (eyeData.astigClear) parts.push(`Astigmatism grating: <strong>balanced</strong>`);
+  return parts.length ? `<div><strong>${label}:</strong> ${parts.join(' · ')}</div>` : '';
+}
+
+function renderEstimatorProfile() {
+  const L = est.data.OS, R = est.data.OD, B = est.data.OU;
+  const rows = [
+    estimateDiopterLine('Left Eye (OS)', L),
+    estimateDiopterLine('Right Eye (OD)', R),
+  ].filter(Boolean);
+
+  if (L.blurCm && R.blurCm) {
+    const diffCm = Math.abs(L.blurCm - R.blurCm);
+    const diffD = Math.abs((100 / L.blurCm) - (100 / R.blurCm));
+    rows.push(`<div><strong>L–R Balance:</strong> ${diffD >= 0.5 ? `Notable asymmetry (~${diffD.toFixed(2)} D / ${diffCm.toFixed(1)} cm difference between eyes)` : `Well matched (Δ ${diffD.toFixed(2)} D)`}</div>`);
+  }
+  if (B.glare) {
+    rows.push(`<div><strong>Night Glare / Ghosting:</strong> ${B.glare === 'clear' ? 'Crisp & single — no obvious halos' : 'Halos or ghosting reported — common with dry contacts, astigmatism, or pupil glare'}</div>`);
+  }
+  if (!rows.length) return;
+  $('#est-profile-out').innerHTML = `<div class="insight-banner ice">${rows.join('')}</div>` +
+    `<div style="font-size:12px;color:var(--bone-3)">Optical estimate only (nearest 0.25 D from viewing distance) — great for tracking trends and discussing with an optometrist, not a clinical prescription.</div>`;
+}
+
+$('#est-save-profile').addEventListener('click', () => {
+  const L = est.data.OS, R = est.data.OD, B = est.data.OU;
+  const sumParts = [];
+  if (L.blurCm) sumParts.push(`L:${L.blurCm}cm(${(100 / L.blurCm).toFixed(1)}D)`);
+  if (R.blurCm) sumParts.push(`R:${R.blurCm}cm(${(100 / R.blurCm).toFixed(1)}D)`);
+  if (L.astigBlurAxis !== null) sumParts.push(`L-astig:${L.astigBlurAxis}°`);
+  if (R.astigBlurAxis !== null) sumParts.push(`R-astig:${R.astigBlurAxis}°`);
+  if (B.glare) sumParts.push(`glare:${B.glare}`);
+  if (!sumParts.length) { alert('Record at least one eye measurement first.'); return; }
+  recordEntry('Vision Exam', sumParts.join(' · '), { estimator: JSON.parse(JSON.stringify(est.data)) });
+  $('#est-save-profile').textContent = 'Saved ✓';
+  setTimeout(() => { $('#est-save-profile').textContent = 'Save Profile to History'; }, 1400);
+});
+
+// ── Voice Command Recognition (Web Speech API) ───────────────────────────────
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+
+function toggleVoiceMic() {
+  if (!SpeechRec) {
+    $('#est-mic-status').textContent = 'Mic: unsupported in this browser';
+    return;
+  }
+  if (!est.micActive) {
+    recognition = new SpeechRec();
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.lang = 'en-US';
+    recognition.onresult = (ev) => {
+      const phrase = ev.results[ev.results.length - 1][0].transcript.toLowerCase().trim();
+      $('#est-mic-status').textContent = `Heard: "${phrase}"`;
+      if (/\b(blur|blurry|mark|stop|fuzzy)\b/.test(phrase)) handleEstAction('blurry', 'voice');
+      else if (/\b(clear|sharp|good|crisp|yes)\b/.test(phrase)) handleEstAction('clear', 'voice');
+      else if (/\b(bigger|larger|increase|up)\b/.test(phrase)) handleEstAction('bigger', 'voice');
+      else if (/\b(smaller|tiny|decrease|down)\b/.test(phrase)) handleEstAction('smaller', 'voice');
+      else if (/\b(rotate|turn|spin)\b/.test(phrase)) handleEstAction('rotate', 'voice');
+      else if (/\b(next|switch|skip)\b/.test(phrase)) handleEstAction('next', 'voice');
+    };
+    recognition.onerror = () => { $('#est-mic-status').textContent = 'Mic: paused (tap to retry)'; };
+    recognition.onend = () => { if (est.micActive) { try { recognition.start(); } catch (e) {} } };
+    try {
+      recognition.start();
+      est.micActive = true;
+      $('#est-mic-btn').textContent = '🎤 Voice Mic: Listening';
+      $('#est-mic-status').textContent = 'Mic: listening…';
+    } catch (e) { $('#est-mic-status').textContent = 'Mic: permission denied'; }
+  } else {
+    est.micActive = false;
+    if (recognition) { try { recognition.stop(); } catch (e) {} }
+    $('#est-mic-btn').textContent = '🎤 Enable Voice Mic';
+    $('#est-mic-status').textContent = 'Mic: off';
+  }
+}
+$('#est-mic-btn').addEventListener('click', toggleVoiceMic);
+
+// ── On-Device MediaPipe Hand Gesture Controller ──────────────────────────────
+let handLandmarker = null, handLoopId = null;
+
+async function initHandLandmarker() {
+  if (handLandmarker) return handLandmarker;
+  const mod = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+  const vision = await mod.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  const modelUrl = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task';
+  try {
+    handLandmarker = await mod.HandLandmarker.createFromOptions(vision, {
+      baseOptions: { modelAssetPath: modelUrl, delegate: 'GPU' },
+      runningMode: 'VIDEO', numHands: 1,
+    });
+  } catch (e) {
+    handLandmarker = await mod.HandLandmarker.createFromOptions(vision, {
+      baseOptions: { modelAssetPath: modelUrl, delegate: 'CPU' },
+      runningMode: 'VIDEO', numHands: 1,
+    });
+  }
+  return handLandmarker;
+}
+
+function classifyHandGesture(hlm) {
+  // Extended fingers check: tip y above PIP y (smaller y is higher in image)
+  const idxUp = hlm[8].y < hlm[6].y - 0.03;
+  const midUp = hlm[12].y < hlm[10].y - 0.03;
+  const ringUp = hlm[16].y < hlm[14].y - 0.03;
+  const pinkUp = hlm[20].y < hlm[18].y - 0.03;
+  const thumbUp = hlm[4].y < hlm[3].y - 0.04 && !idxUp && !midUp && !ringUp && !pinkUp;
+  if (thumbUp) return { id: 'clear', label: '👍 Thumbs Up (Clear)' };
+  if (idxUp && midUp && ringUp && pinkUp) return { id: 'blurry', label: '🖐️ Open Palm (Blurry/Mark)' };
+  if (idxUp && midUp && !ringUp && !pinkUp) return { id: 'smaller', label: '✌️ 2 Fingers (Smaller)' };
+  if (idxUp && !midUp && !ringUp && !pinkUp) return { id: 'bigger', label: '☝️ 1 Finger (Bigger)' };
+  return null;
+}
+
+function pollHandGestures() {
+  if (!est.handActive) return;
+  const video = $('#cam-video');
+  if (handLandmarker && video && video.readyState >= 2 && state.tab === 'estimator') {
+    const res = handLandmarker.detectForVideo(video, performance.now());
+    const hlm = res.landmarks && res.landmarks[0];
+    if (hlm && hlm.length >= 21) {
+      const g = classifyHandGesture(hlm);
+      if (g) {
+        $('#est-hand-status').textContent = `Hand AI: ${g.label}`;
+        const now = performance.now();
+        if (now - est.lastGestureAt > 1400) {
+          est.lastGestureAt = now;
+          handleEstAction(g.id, g.label);
+        }
+      } else {
+        $('#est-hand-status').textContent = 'Hand AI: hand visible';
+      }
+    } else {
+      $('#est-hand-status').textContent = 'Hand AI: waiting for gesture';
+    }
+  }
+  handLoopId = setTimeout(pollHandGestures, 180);
+}
+
+$('#est-hand-btn').addEventListener('click', async () => {
+  if (!est.handActive) {
+    $('#est-hand-status').textContent = 'Hand AI: loading model…';
+    if (!state.camRunning) await startCamera();
+    try {
+      await initHandLandmarker();
+      est.handActive = true;
+      $('#est-hand-btn').textContent = '🖐️ Hand Gestures: On';
+      $('#est-hand-status').textContent = 'Hand AI: ready (👍 / 🖐️ / ☝️ / ✌️)';
+      pollHandGestures();
+    } catch (err) {
+      $('#est-hand-status').textContent = 'Hand AI failed: ' + (err.message || err);
+    }
+  } else {
+    est.handActive = false;
+    clearTimeout(handLoopId);
+    $('#est-hand-btn').textContent = '🖐️ Enable Hand Gestures';
+    $('#est-hand-status').textContent = 'Hand AI: off';
+  }
+});
+
+renderEstimatorDemo();
 
 // ── Init ─────────────────────────────────────────────────────────────────────
 loadSaved();

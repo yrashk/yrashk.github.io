@@ -52,7 +52,7 @@ self.addEventListener("fetch", (event) => {
   const isFontHost = url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
   const isMediaPipeAsset =
     (url.hostname === "cdn.jsdelivr.net" && url.pathname.includes("@mediapipe/tasks-vision")) ||
-    (url.hostname === "storage.googleapis.com" && url.pathname.includes("mediapipe-models/face_landmarker"));
+    (url.hostname === "storage.googleapis.com" && (url.pathname.includes("mediapipe-models/face_landmarker") || url.pathname.includes("mediapipe-models/hand_landmarker")));
 
   if (isFontHost || isMediaPipeAsset) {
     const ref = req.referrer || "";
