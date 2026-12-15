@@ -384,6 +384,45 @@ input[type="range"]{width:100%; accent-color:var(--signal); cursor:pointer}
 .insight-banner.signal{border-color:color-mix(in oklab,var(--signal) 50%,var(--line)); background:var(--signal-dim)}
 .insight-banner.ice{border-color:color-mix(in oklab,var(--ice) 50%,var(--line)); background:var(--ice-dim)}
 
+/* ── newcomer guide & plain-English explainers ── */
+.welcome-card{
+  background:linear-gradient(135deg,color-mix(in oklab,var(--signal) 10%,var(--panel-2)),var(--panel-2));
+  border:1px solid color-mix(in oklab,var(--signal) 42%,var(--line));
+  border-radius:8px; padding:14px 16px; display:flex; flex-direction:column; gap:10px;
+}
+.welcome-steps{display:grid; grid-template-columns:repeat(auto-fit,minmax(185px,1fr)); gap:10px}
+.w-step{
+  background:var(--panel); border:1px solid var(--line); border-radius:6px;
+  padding:10px 12px; display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--bone-2);
+}
+.w-step strong{color:var(--bone); font-size:13px}
+.w-step .w-num{font:600 10px/1 var(--mono); color:var(--signal-2); text-transform:uppercase; letter-spacing:.07em}
+
+details.guide-box{
+  background:var(--bg); border:1px solid var(--line); border-radius:7px;
+  padding:0; overflow:hidden;
+}
+details.guide-box summary{
+  list-style:none; cursor:pointer; padding:9px 13px;
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  font:500 11.5px/1.2 var(--mono); color:var(--bone-2); letter-spacing:.03em;
+  user-select:none;
+}
+details.guide-box summary::-webkit-details-marker{display:none}
+details.guide-box summary::after{content:"+"; font-size:14px; color:var(--signal-2); font-weight:600}
+details.guide-box[open] summary{border-bottom:1px solid var(--line); color:var(--bone)}
+details.guide-box[open] summary::after{content:"−"}
+.guide-grid{
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px;
+  padding:11px 13px; font-size:12.5px; line-height:1.5; color:var(--bone-2);
+}
+.guide-col strong{
+  display:block; margin-bottom:3px;
+  font:600 10.5px/1.2 var(--mono); text-transform:uppercase; letter-spacing:.06em; color:var(--bone);
+}
+.result-meaning{margin-top:6px; padding-top:6px; border-top:1px solid rgba(255,255,255,.08); font-size:12.5px; color:var(--bone-2)}
+:root[data-theme="paper"] .result-meaning{border-top-color:rgba(0,0,0,.09)}
+
 .hist-table-wrap{overflow-x:auto}
 table.hist{width:100%; border-collapse:collapse; font-size:12.5px}
 table.hist th,table.hist td{
@@ -463,6 +502,7 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
     </span>
   </div>
   <div class="tools">
+    <button id="guides-btn" type="button" title="Expand or collapse all beginner guides" aria-pressed="true">guides</button>
     <button id="theme-btn" type="button" title="Toggle dark/paper theme">theme</button>
   </div>
 </header>
@@ -579,6 +619,30 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
             <p class="lede">Select what you are experiencing. The expert system builds a tailored test protocol, adjusts optical math for contacts vs. glasses, and synthesizes your measurements + on-device face/iris telemetry into ranked optical hypotheses.</p>
           </div>
 
+          <div class="welcome-card" id="welcome-card">
+            <div class="card-title">
+              <span>New to EyeLab? How it works in 3 simple steps</span>
+              <button id="welcome-dismiss" class="btn sm" type="button">Got it, hide</button>
+            </div>
+            <div class="welcome-steps">
+              <div class="w-step">
+                <span class="w-num">Step 1 · Set Context</span>
+                <strong>Tell EyeLab what you're wearing</strong>
+                <span>Use the top bar to pick <em>Contacts</em>, <em>Glasses</em>, or <em>Bare eyes</em> (and optional Rx/Age). Optionally enable <em>AI Scan</em> so your camera measures distance &amp; blinking automatically.</span>
+              </div>
+              <div class="w-step">
+                <span class="w-num">Step 2 · Run 2–3 Tests</span>
+                <strong>Follow your symptom checklist</strong>
+                <span>Pick a symptom profile below and tap the highlighted next step. Every test takes 30–60 seconds and includes a plain-English guide right on the screen.</span>
+              </div>
+              <div class="w-step">
+                <span class="w-num">Step 3 · Compare &amp; Export</span>
+                <strong>See what your numbers mean</strong>
+                <span>Results save locally in your browser. Repeat 1–2 tests with contacts off or in glasses to see exact differences, then copy an optometrist-ready report.</span>
+              </div>
+            </div>
+          </div>
+
           <div class="card">
             <div class="card-title">
               <span>1 · Select Your Symptom Profile</span>
@@ -619,6 +683,15 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
             <h1 class="h1-stage">Screen &amp; Face Distance Setup</h1>
             <p class="lede">Accurate optotypes require two physical parameters: your screen's pixel density (<strong>px/mm</strong>) and your live <strong>viewing distance</strong>. Everything runs 100% locally in your browser.</p>
           </div>
+
+          <details class="guide-box" open>
+            <summary>How to use Setup · Why calibration matters</summary>
+            <div class="guide-grid">
+              <div class="guide-col"><strong>Why do this first?</strong>A "20/20" letter must span an exact visual angle. Without knowing your screen's real millimeter size, a phone and a 27" monitor would show completely different letter sizes.</div>
+              <div class="guide-col"><strong>Easiest way (10 sec)</strong>Pick <em>Screen Size (No Props)</em> below, tap your laptop/phone/monitor preset, and hit <em>Save</em>. No ruler or credit card required.</div>
+              <div class="guide-col"><strong>Camera tip (optional)</strong>Turning on <em>AI Scan</em> uses your iris width to auto-measure distance in real time. Clicking <em>Calibrate at 40 cm</em> locks in ±2 cm accuracy for your specific webcam.</div>
+            </div>
+          </details>
 
           <div class="card">
             <div class="card-title">
@@ -742,6 +815,15 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
             <p class="lede">2-down / 1-up psychophysical staircase scaling optotypes in real time to your viewing distance. Captures LogMAR, Snellen equivalent, response latency (focusing effort), and involuntary squinting.</p>
           </div>
 
+          <details class="guide-box" open>
+            <summary>How to use · Benefits · How to read your score</summary>
+            <div class="guide-grid">
+              <div class="guide-col"><strong>How to take it</strong>Sit at your normal phone or laptop distance without squinting. Tap the direction the <strong>E</strong> points (or use Arrow/WASD keys). Letters shrink after 2 right answers and grow after 1 miss — guessing is normal when they get tiny!</div>
+              <div class="guide-col"><strong>Why it helps</strong>Measures your true near sharpness plus <em>response speed</em>. Even if you get 20/20, slow answers (&gt;2s) or heavy squinting reveal hidden focusing strain.</div>
+              <div class="guide-col"><strong>Reading your score</strong><strong>20/20 (LogMAR 0.00)</strong> = crisp standard · <strong>20/25–20/32 (0.10–0.20)</strong> = mild near blur · <strong>20/40+ (0.30+)</strong> = noticeable blur. Lower LogMAR is sharper.</div>
+            </div>
+          </details>
+
           <div class="btn-row">
             <div class="seg" id="seg-opto">
               <button type="button" data-opto="E" class="active">Tumbling E (Arrows / Touch)</button>
@@ -785,6 +867,15 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
             <h1 class="h1-stage">Near Point of Focus &amp; Refocus Latency</h1>
             <p class="lede">Measures why text refuses to lock in up close: your <strong>Near Point of Accommodation (NPA)</strong> in cm &amp; Diopters (compared against Hofstetter's age norm if age is entered), plus <strong>Far-to-Near Refocus Time</strong>.</p>
           </div>
+
+          <details class="guide-box" open>
+            <summary>How to use · Benefits · What cm &amp; Diopters mean</summary>
+            <div class="guide-grid">
+              <div class="guide-col"><strong>How to take it</strong>Start ~50 cm away where the small text is crisp. Move slowly closer until the letters blur or shimmer, then tap <em>Mark Blur Point</em> (or Spacebar). Repeat 3 times, then click <em>Save</em>.</div>
+              <div class="guide-col"><strong>Why it helps</strong>Directly catches <em>accommodative overload</em> (very common in minus contacts) and early presbyopia. Also tests how fast your eyes snap back into focus after looking across the room.</div>
+              <div class="guide-col"><strong>Reading your score</strong>Closer cm = stronger focusing power (<strong>20 cm = 5.0 D</strong>, <strong>33 cm = 3.0 D</strong>, <strong>50 cm = 2.0 D</strong>). If your blur point is &gt;30 cm in contacts, phone/laptop text will feel exhausting. Refocus &lt;1.0s is brisk; &gt;1.5s is sluggish.</div>
+            </div>
+          </details>
 
           <div class="card">
             <div class="card-title">
@@ -831,6 +922,15 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
             <p class="lede">Screens for <strong>over-minused</strong> contacts or glasses. Green wavelengths focus slightly in front of red; if black rings look sharper on green, the lens may be too strong for this distance, forcing extra focusing effort.</p>
           </div>
 
+          <details class="guide-box" open>
+            <summary>How to use · Benefits · What Red vs. Green means</summary>
+            <div class="guide-grid">
+              <div class="guide-col"><strong>How to take it</strong>Turn off Night Shift / True Tone so colors are neutral. Look naturally at the black rings on both sides without squinting and tap which side looks crisper. Red and green randomly swap sides across 3 trials.</div>
+              <div class="guide-col"><strong>Why it helps</strong>The same test optometrists use to fine-tune lens strength. Great for catching lenses that are 0.25–0.50 D too strong for screen distance.</div>
+              <div class="guide-col"><strong>Reading your score</strong><strong>Green sharper</strong> = lenses may be slightly over-minused (too strong) · <strong>Red sharper</strong> = slight under-correction or accommodative lag · <strong>Equal</strong> = well balanced.</div>
+            </div>
+          </details>
+
           <div class="test-arena dark-surface" style="min-height:280px">
             <div class="arena-meta">
               <span id="duo-trial-meta">Trial 1 of 3 · Look naturally without squinting</span>
@@ -859,6 +959,15 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
             <p class="lede">Test one eye at a time (select <strong>Left (OS)</strong> or <strong>Right (OD)</strong> above). Uncorrected astigmatism or a rotated toric contact lens makes specific spoke angles look darker or crisper than perpendicular ones.</p>
           </div>
 
+          <details class="guide-box" open>
+            <summary>How to use · Benefits · Reading the wheel</summary>
+            <div class="guide-grid">
+              <div class="guide-col"><strong>How to take it</strong>Cover one eye (and select <em>Left (OS)</em> or <em>Right (OD)</em> in the top bar). Stare at the orange center dot and see if any spokes stand out as darker, sharper, or bolder than the rest. Tap them and save.</div>
+              <div class="guide-col"><strong>Why it helps</strong>Astigmatism bends light differently by angle, causing letters to look subtly shadowed or smeared. Even small amounts (0.50 D) or a rotated toric contact lens make screen text hard to lock onto.</div>
+              <div class="guide-col"><strong>Reading your score</strong><strong>All equal</strong> = no obvious directional blur · <strong>Specific angles darker</strong> (e.g. 90° vs 0°) = directional astigmatism or lens rotation worth checking at your next exam.</div>
+            </div>
+          </details>
+
           <div class="test-arena" style="min-height:330px">
             <div class="arena-meta">
               <span>Tap any axis that looks darker or sharper</span>
@@ -881,6 +990,15 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
             <h1 class="h1-stage">Contrast Sensitivity &amp; Tear-Film Stability</h1>
             <p class="lede">Contact lens dehydration and tear-film breakup often leave high-contrast letters readable while making screen text shimmer, wash out, or feel unfocusable seconds after blinking.</p>
           </div>
+
+          <details class="guide-box" open>
+            <summary>How to use · Benefits · Healthy benchmarks</summary>
+            <div class="guide-grid">
+              <div class="guide-col"><strong>How to take it</strong><strong>Test A:</strong> Blink once, hit <em>Start</em>, stare without blinking, and tap the instant text hazes or you blink. <strong>Test B:</strong> Identify letters as they fade closer to the background color.</div>
+              <div class="guide-col"><strong>Why it helps</strong>Dry eyes and lens deposits reduce contrast and tear stability long before regular black-on-white eye charts show a problem.</div>
+              <div class="guide-col"><strong>Reading your score</strong><strong>Tear Stability:</strong> &ge;10s healthy · 5–10s borderline · &lt;5s rapid breakup (dry eye). <strong>Contrast (logCS):</strong> &ge;1.65 strong · 1.35–1.50 mild drop · &lt;1.35 reduced contrast.</div>
+            </div>
+          </details>
 
           <div class="card">
             <div class="card-title">
@@ -926,6 +1044,15 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
             <h1 class="h1-stage">Amsler Grid &amp; Ghosting / Doubling Check</h1>
             <p class="lede">Screen for central visual distortion (one eye at a time) and distinguish monocular optical ghosting from binocular convergence doubling.</p>
           </div>
+
+          <details class="guide-box" open>
+            <summary>How to use · Benefits · What to look for</summary>
+            <div class="guide-grid">
+              <div class="guide-col"><strong>How to take it</strong><strong>Amsler Grid:</strong> Cover one eye, keep your gaze locked on the orange center dot, and notice if any outer lines look wavy, bent, or missing. <strong>Doubling Check:</strong> View the text with 2 eyes, then 1 eye at a time.</div>
+              <div class="guide-col"><strong>Why it helps</strong>Amsler screens central retinal health (the macula). The 1-eye-closed check instantly separates single-eye optical ghosting (astigmatism/dryness) from two-eye alignment fatigue.</div>
+              <div class="guide-col"><strong>Reading your score</strong><strong>Straight grid</strong> = normal. <strong>Wavy/missing spots</strong> = book an in-person retinal exam promptly. <strong>Doubling that vanishes with 1 eye closed</strong> = binocular convergence strain.</div>
+            </div>
+          </details>
 
           <div class="card">
             <div class="card-title">
@@ -973,6 +1100,15 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
               <button id="clear-hist-btn" class="btn danger sm" type="button">Clear All</button>
             </div>
           </div>
+
+          <details class="guide-box" open>
+            <summary>How to use History &amp; A/B Comparison</summary>
+            <div class="guide-grid">
+              <div class="guide-col"><strong>A/B compare your lenses</strong>Run 2–3 tests in <em>Contacts</em>, then switch the top bar to <em>Glasses</em> or <em>Bare eyes</em> and repeat. The 3 cards below automatically average each group side-by-side.</div>
+              <div class="guide-col"><strong>Bring it to your optometrist</strong>Click <em>Copy Optometrist Report</em> to copy a clean Markdown summary of your top signals, viewing distances, and measurements.</div>
+              <div class="guide-col"><strong>100% private</strong>Everything lives in your browser's <code>localStorage</code>. Use <em>Export JSON</em> to back up or move data between phone and desktop.</div>
+            </div>
+          </details>
 
           <div class="compare-grid" id="compare-cards"></div>
 
@@ -1039,6 +1175,15 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
             <h1 class="h1-stage">Eye Destrain &amp; Orthoptic Trainer</h1>
             <p class="lede">Built for heavy screen work and contact-lens fatigue. Audio chimes let you <strong>look away or close your eyes</strong> without watching the screen. <strong>Optical note:</strong> a flat screen cannot simulate infinity, so ciliary relaxation pairs audio cues with a real far target (&ge; 6 m away).</p>
           </div>
+
+          <details class="guide-box" open>
+            <summary>When to use Destrain vs. Trainer drills · Benefits</summary>
+            <div class="guide-grid">
+              <div class="guide-col"><strong>Tired / burning eyes now?</strong>Use <em>Quick Screen Destrain</em> right below (2-Min Reset, 20-20-20, or Dark Palming). Audio chimes let you rest without staring at a timer.</div>
+              <div class="guide-col"><strong>Text slow to snap in?</strong>Use <em>Drill 1 (Far &harr; Near Rock)</em> and <em>Drill 4 (Vergence Relaxation)</em> to train focusing flexibility and release near-work convergence spasm.</div>
+              <div class="guide-col"><strong>Dry contacts or stiff tracking?</strong>Use <em>Drill 2 (Full-Blink Rehab)</em> to retrain complete eyelid closure, and <em>Drill 3 (Pursuit)</em> to loosen eye-tracking muscles.</div>
+            </div>
+          </details>
 
           <!-- Destrain Suite -->
           <div class="card" style="border-color:color-mix(in oklab,var(--sage) 45%,var(--line))">
@@ -1210,6 +1355,16 @@ table.hist td.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
               <button type="button" class="btn sm" data-preset-dist="65">Monitor 65cm</button>
             </div>
           </div>
+
+          <details class="guide-box">
+            <summary>What these 4 live AI metrics mean</summary>
+            <div style="padding:9px 11px;font-size:12px;line-height:1.5;color:var(--bone-2);display:flex;flex-direction:column;gap:5px">
+              <div><strong style="color:var(--bone)">Distance:</strong> Measured from your iris width (11.7 mm avg) to auto-scale letters. Ideal laptop distance is &ge;50 cm.</div>
+              <div><strong style="color:var(--bone)">Frames / Lens:</strong> Detects glasses frames so EyeLab can adjust optical math and keep Contacts vs. Glasses separate.</div>
+              <div><strong style="color:var(--bone)">Blink Rate:</strong> Healthy screen rate is 12–20/min. Under 10/min dries contact lenses fast and blurs text.</div>
+              <div><strong style="color:var(--bone)">Squint / Tilt:</strong> High squint (&gt;40%) means you're unconsciously creating a pinhole to compensate for blur.</div>
+            </div>
+          </details>
 
           <div id="cam-error" style="display:none;font:500 11.5px/1.4 var(--mono);color:var(--danger);background:var(--danger-dim);padding:8px 10px;border-radius:6px"></div>
         </div>
@@ -2356,9 +2511,20 @@ function finishAcuity() {
   const res = $('#acuity-result');
   res.style.display = 'block';
   res.className = 'insight-banner ' + (threshold <= 0.05 ? 'good' : threshold <= 0.2 ? 'warn' : 'signal');
+  const meaning = threshold <= 0.05
+    ? 'Sharp standard near acuity — you resolved 20/20-level detail at this distance.'
+    : threshold <= 0.2
+      ? 'Mild near blur — text is readable, but fine details take extra effort or slight squinting.'
+      : 'Noticeable near blur at this distance — text is significantly softer than 20/20 standard.';
+  const effortNote = avgRt > 2200
+    ? ' Your response speed was slow (>2.2s/letter), which often points to focusing fatigue even when answers are right.'
+    : '';
+  const squintNote = avgSquint !== null && avgSquint > 38
+    ? ` You squinted ~${avgSquint}% during the test (natural pinhole compensation for blur).`
+    : '';
   res.innerHTML = `<strong>Saved: ${snellen}</strong> (LogMAR ${threshold.toFixed(2)}) at ${entry.distCm} cm · ${entry.wear.toUpperCase()} (${entry.eye}) · Avg RT: ${avgRt} ms` +
     (avgSquint !== null ? ` · Avg squint: ${avgSquint}%` : '') +
-    (avgRt > 2200 ? '<br><span style="color:var(--amber)">Slow response time suggests elevated focusing effort even on resolved letters.</span>' : '');
+    `<div class="result-meaning"><strong>What this means:</strong> ${meaning}${effortNote}${squintNote}</div>`;
   $('#acuity-display').innerHTML = `<span style="font:600 22px/1.2 var(--mono);color:#101214">${snellen} · LogMAR ${threshold.toFixed(2)}</span>`;
 }
 
@@ -2406,6 +2572,17 @@ $('#npa-save-btn').addEventListener('click', () => {
   recordEntry('Near Focus (NPA)', `${avg.toFixed(1)} cm (${diopters.toFixed(2)} D)`, {
     npaCm: Number(avg.toFixed(1)), amplitudeD: Number(diopters.toFixed(2)), samples: [...npaSamples],
   });
+  const ageNum = Number(state.age);
+  const expectedMin = ageNum >= 15 ? Math.max(0.5, 15 - 0.25 * ageNum) : null;
+  const meaning = avg <= 22
+    ? 'Strong near focusing range — your eyes can easily hold focus at phone and laptop distances.'
+    : avg <= 34
+      ? 'Moderate near limit — laptop distance is manageable, but close phone reading may feel strained.'
+      : 'Farther near point (>34 cm) — phone and laptop text will struggle to lock in cleanly. Try repeating without contacts or in glasses to compare.';
+  const ageNote = expectedMin !== null
+    ? ` (Hofstetter minimum norm for age ${ageNum} is ~${expectedMin.toFixed(1)} D.)`
+    : '';
+  $('#npa-samples').innerHTML = `Saved Avg NPA: <strong>${avg.toFixed(1)} cm (${diopters.toFixed(2)} D)</strong> · ${meaning}${ageNote}`;
   $('#npa-save-btn').textContent = 'Saved ✓';
   setTimeout(() => { $('#npa-save-btn').textContent = 'Save NPA Session'; }, 1400);
 });
@@ -2424,7 +2601,12 @@ $('#refocus-btn').addEventListener('click', () => {
     $('#refocus-btn').classList.remove('sage');
     const sec = (ms / 1000).toFixed(2);
     $('#refocus-val').textContent = sec + ' s';
-    $('#refocus-log').textContent = `Saved: ${sec} s far-to-near focus lock` + (ms > 1500 ? ' (sluggish refocus)' : ' (brisk)');
+    const note = ms < 1000
+      ? 'brisk focus lock — ciliary muscles switched cleanly'
+      : ms <= 1600
+        ? 'mild refocus delay — normal when tired or wearing strong minus contacts'
+        : 'sluggish refocus (>1.6s) — sign of accommodative fatigue or over-minused lenses';
+    $('#refocus-log').textContent = `Saved: ${sec} s (${note})`;
     recordEntry('Refocus Speed', `${sec} s (far → near)`, { refocusMs: ms });
   }
 });
@@ -3200,6 +3382,30 @@ $('#reminder-20m-btn').addEventListener('click', () => {
     $('#reminder-20m-btn').classList.remove('sage');
     $('#reminder-20m-status').textContent = 'Keeps a quiet 20-min reminder while this tab is open';
   }
+});
+
+// ── Beginner Guides & Welcome Card Toggle ────────────────────────────────────
+const STORE_GUIDES = 'yr-vision-guides-v1';
+function applyGuidesPref(open) {
+  $$('.stage details.guide-box').forEach((d) => { d.open = open; });
+  $('#guides-btn').setAttribute('aria-pressed', open ? 'true' : 'false');
+  $('#guides-btn').textContent = open ? 'guides: on' : 'guides: off';
+}
+try {
+  const gPref = localStorage.getItem(STORE_GUIDES);
+  if (gPref === 'off') applyGuidesPref(false);
+  else applyGuidesPref(true);
+  if (localStorage.getItem('yr-vision-welcome-hide') === '1') $('#welcome-card').style.display = 'none';
+} catch (e) {}
+
+$('#guides-btn').addEventListener('click', () => {
+  const next = $('#guides-btn').getAttribute('aria-pressed') !== 'true';
+  applyGuidesPref(next);
+  try { localStorage.setItem(STORE_GUIDES, next ? 'on' : 'off'); } catch (e) {}
+});
+$('#welcome-dismiss').addEventListener('click', () => {
+  $('#welcome-card').style.display = 'none';
+  try { localStorage.setItem('yr-vision-welcome-hide', '1'); } catch (e) {}
 });
 
 // ── Init ─────────────────────────────────────────────────────────────────────
