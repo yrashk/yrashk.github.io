@@ -459,19 +459,22 @@ details.guide-box[open] summary::after{content:"−"}
 :root[data-large="true"] .ctx-bar{font-size:14px}
 :root[data-large="true"] .seg button{font-size:13px; padding:7px 11px}
 
-/* ── Distance-Locked Linear UI Scaling (keeps angular size constant; never alters calibrated optotypes) ── */
+/* ── Distance-Locked Linear UI Scaling (continuous full-page zoom; counter-zooms physically calibrated targets) ── */
 :root{--dist-scale:1}
-:root[data-autoscale="true"] body{font-size:calc(14.5px * var(--dist-scale)); line-height:1.55}
-:root[data-autoscale="true"] .lede{font-size:calc(14px * var(--dist-scale))}
-:root[data-autoscale="true"] .h1-stage{font-size:calc(28px * var(--dist-scale))}
-:root[data-autoscale="true"] .nav-btn{font-size:calc(13px * var(--dist-scale)); padding:calc(8px * var(--dist-scale)) calc(10px * var(--dist-scale))}
-:root[data-autoscale="true"] .btn{font-size:calc(12.5px * var(--dist-scale)); min-height:calc(36px * var(--dist-scale)); padding:calc(9px * var(--dist-scale)) calc(15px * var(--dist-scale))}
-:root[data-autoscale="true"] .btn.sm{font-size:calc(11.5px * var(--dist-scale)); min-height:calc(30px * var(--dist-scale))}
-:root[data-autoscale="true"] .guide-grid,:root[data-autoscale="true"] .w-step,:root[data-autoscale="true"] .insight-banner{font-size:calc(13px * var(--dist-scale))}
-:root[data-autoscale="true"] .metric .v{font-size:calc(15px * var(--dist-scale))}
-:root[data-autoscale="true"] .exam-cue-big{font-size:calc(18px * var(--dist-scale))}
-:root[data-autoscale="true"] .exam-eye-box .e-lbl{font-size:calc(15px * var(--dist-scale))}
-:root[data-autoscale="true"] .exam-actions-big .btn{font-size:calc(15.5px * var(--dist-scale)); min-height:calc(60px * var(--dist-scale))}
+:root[data-autoscale="true"] #stage,
+:root[data-autoscale="true"] .nav-rail,
+:root[data-autoscale="true"] .ctx-bar{
+  zoom:var(--dist-scale);
+}
+:root[data-autoscale="true"] #acuity-display,
+:root[data-autoscale="true"] #npa-text-block,
+:root[data-autoscale="true"] #astig-svg,
+:root[data-autoscale="true"] #amsler-canvas,
+:root[data-autoscale="true"] #cal-card,
+:root[data-autoscale="true"] #cal-coin-circle,
+:root[data-autoscale="true"] #cal-ruler-bar{
+  zoom:calc(1 / var(--dist-scale));
+}
 
 /* ── Large Hands-Free Vision Exam stage ── */
 .exam-eye-banner{
@@ -4120,39 +4123,49 @@ $('#text-size-btn').addEventListener('click', () => {
   speak(next ? 'Large text mode enabled.' : 'Standard text size.', { priority: true });
 });
 
-// ── Distance-Locked Linear UI Scaling (Constant Visual Angle) ────────────────
+// ── Distance-Locked Linear UI Scaling (Continuous 60fps Constant Visual Angle) ─
 const STORE_AUTOSCALE = 'yr-vision-autoscale-v1';
-const SCALE_REF_CM = 45; // 1.00x at 45 cm; linearly scales up farther away, down closer
+const SCALE_REF_CM = 45; // 1.00x at 45 cm; linearly scales 0.75x..1.85x with live distance
 let autoScaleOn = false;
 let smoothedScale = 1.0;
+let autoScaleRaf = null;
 
 function applyDistanceScale(dCm) {
   if (!autoScaleOn) return;
-  const target = Math.max(0.8, Math.min(1.7, dCm / SCALE_REF_CM));
-  smoothedScale = smoothedScale * 0.72 + target * 0.28;
-  document.documentElement.style.setProperty('--dist-scale', smoothedScale.toFixed(3));
+  const target = Math.max(0.75, Math.min(1.85, dCm / SCALE_REF_CM));
+  smoothedScale += (target - smoothedScale) * 0.14;
+  document.documentElement.style.setProperty('--dist-scale', smoothedScale.toFixed(4));
   $('#autoscale-btn').textContent = `scale: ${smoothedScale.toFixed(2)}×`;
 }
 
-function setAutoScale(on) {
+function tickAutoScale() {
+  if (!autoScaleOn) { autoScaleRaf = null; return; }
+  applyDistanceScale(activeDistCm());
+  autoScaleRaf = requestAnimationFrame(tickAutoScale);
+}
+
+function setAutoScale(on, fromUser = false) {
   autoScaleOn = on;
   document.documentElement.setAttribute('data-autoscale', on ? 'true' : 'false');
   $('#autoscale-btn').setAttribute('aria-pressed', on ? 'true' : 'false');
   if (on) {
-    smoothedScale = Math.max(0.8, Math.min(1.7, activeDistCm() / SCALE_REF_CM));
-    document.documentElement.style.setProperty('--dist-scale', smoothedScale.toFixed(3));
+    if (fromUser && !state.camRunning) startCamera();
+    smoothedScale = Math.max(0.75, Math.min(1.85, activeDistCm() / SCALE_REF_CM));
+    document.documentElement.style.setProperty('--dist-scale', smoothedScale.toFixed(4));
     $('#autoscale-btn').textContent = `scale: ${smoothedScale.toFixed(2)}×`;
+    if (!autoScaleRaf) autoScaleRaf = requestAnimationFrame(tickAutoScale);
   } else {
+    if (autoScaleRaf) { cancelAnimationFrame(autoScaleRaf); autoScaleRaf = null; }
     document.documentElement.style.setProperty('--dist-scale', '1');
     $('#autoscale-btn').textContent = 'scale: off';
   }
 }
-try { setAutoScale(localStorage.getItem(STORE_AUTOSCALE) === '1'); } catch (e) {}
+try { setAutoScale(localStorage.getItem(STORE_AUTOSCALE) === '1', false); } catch (e) {}
 $('#autoscale-btn').addEventListener('click', () => {
   const next = !autoScaleOn;
-  setAutoScale(next);
+  setAutoScale(next, true);
   try { localStorage.setItem(STORE_AUTOSCALE, next ? '1' : '0'); } catch (e) {}
-  speak(next ? 'Distance auto-scaling enabled. Text will grow as you lean further back.' : 'Distance auto-scaling off.', { priority: true });
+  speak(next ? 'Continuous distance scaling enabled. Everything will smoothly grow as you lean back and shrink as you lean closer.' : 'Distance scaling off.', { priority: true });
 });
 
 // ── Beginner Guides & Welcome Card Toggle ────────────────────────────────────
