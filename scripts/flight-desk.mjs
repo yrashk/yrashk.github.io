@@ -31,7 +31,7 @@ if(action==='unpack'){
  const result=db.query(data.query,{budgetMs:600})
  if(result.type!=='select'||!result.vars.includes('offer'))throw Error('Query must select ?offer')
  db.dispose()
- const salt=randomBytes(16),iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key(salt),iv)
+ const salt=buf.subarray(0,16),iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key(salt),iv)
  const encrypted=Buffer.concat([salt,iv,cipher.update(JSON.stringify(data)),cipher.final(),cipher.getAuthTag()])
  writeFileSync(page,source.replace(encoded,encrypted.toString('base64')))
 }
