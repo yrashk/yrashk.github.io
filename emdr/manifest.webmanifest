@@ -1,0 +1,22 @@
+{
+  "name": "EMDR Bilateral Studio — yrashk.com",
+  "short_name": "EMDR Studio",
+  "description": "Real-time bilateral audio panning, isolated binaural beats, and a phase-locked visual lightbar. Works offline.",
+  "start_url": "/emdr/",
+  "scope": "/emdr/",
+  "display": "standalone",
+  "background_color": "#0a0c0f",
+  "theme_color": "#0c0e11",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon-32x32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    }
+  ]
+}
