@@ -26,9 +26,12 @@
     yr:defaultLocation :comox ;
     yr:stay            [ a yr:Stay ; yr:place :bangkok ; schema:startDate "2026-11-22"^^xsd:date ; schema:endDate "2026-12-07"^^xsd:date ],
                        [ a yr:Stay ; yr:place :redwood-city ; schema:startDate "2026-12-08"^^xsd:date ; schema:endDate "2026-12-25"^^xsd:date ],
-                       [ a yr:Stay ; yr:place :bangkok ; schema:startDate "2026-12-26"^^xsd:date ; schema:endDate "2027-01-14"^^xsd:date ],
-                       [ a yr:Stay ; yr:place :china ; schema:startDate "2027-01-15"^^xsd:date ; schema:endDate "2027-01-22"^^xsd:date ],
-                       [ a yr:Stay ; yr:place :redwood-city ; schema:startDate "2027-01-23"^^xsd:date ] .
+                       [ a yr:Stay ; yr:place :bangkok ; schema:startDate "2026-12-26"^^xsd:date ; schema:endDate "2027-01-09"^^xsd:date ],
+                       [ a yr:Stay ; yr:place :china ; schema:startDate "2027-01-10"^^xsd:date ; schema:endDate "2027-01-20"^^xsd:date ],
+                       [ a yr:Stay ; yr:place :bangkok ; schema:startDate "2027-01-20"^^xsd:date ; schema:endDate "2027-01-21"^^xsd:date ],
+                       [ a yr:Stay ; yr:place :comox ; schema:startDate "2027-01-21"^^xsd:date ; schema:endDate "2027-01-22"^^xsd:date ],
+                       [ a yr:Stay ; yr:place :redwood-city ; schema:startDate "2027-01-22"^^xsd:date ; schema:endDate "2027-02-06"^^xsd:date ],
+                       [ a yr:Stay ; yr:place :comox ; schema:startDate "2027-02-07"^^xsd:date ] .
 
 # ── Places (yr:timeZone: an IANA zone; a place needs one to be a home or a stay) ──
 
