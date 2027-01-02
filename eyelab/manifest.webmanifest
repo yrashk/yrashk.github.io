@@ -1,0 +1,22 @@
+{
+  "name": "EyeLab — yrashk.com",
+  "short_name": "EyeLab",
+  "description": "Model-based near-vision, optics, and eye-destrain workbench with on-device MediaPipe face/iris tracking and voice guidance. Works offline.",
+  "start_url": "/eyelab/",
+  "scope": "/eyelab/",
+  "display": "standalone",
+  "background_color": "#0a0c0f",
+  "theme_color": "#0c0e11",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon-32x32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    }
+  ]
+}
